@@ -244,7 +244,9 @@ final class LegacySkin
         echo "<!--\n" . str_replace('--', '- -', (string) $license) . "\n-->\n";
         echo "<html>\n<head>\n<title>" . e((string) ($setup['title'] ?: $b['id'])) . "</title>\n";
         echo "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n";
-        echo '<link rel="stylesheet" href="' . e($dir) . "/style.css\" type=\"text/css\">\n";
+        // 파일이 바뀌면 주소도 바뀌게 해서 브라우저 캐시(1일)를 넘김
+        $cssVer = (int) @filemtime(self::root() . '/' . $skin . '/style.css');
+        echo '<link rel="stylesheet" href="' . e($dir) . '/style.css?v=' . $cssVer . "\" type=\"text/css\">\n";
         if ($script !== '') {
             self::runScript($script, $vars, $skin);
         }
