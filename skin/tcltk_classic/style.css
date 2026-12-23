@@ -112,6 +112,8 @@ body {
 }
 body > table, body > form > table, .tc-box { margin-left: auto; margin-right: auto; }
 td, th, input, select, textarea, button { font-family: var(--font); }
+/* quirks 모드에서 표는 글자 크기·색을 물려받지 않으므로 직접 물려받게 함 */
+table { font-size: inherit; color: inherit; }
 a, a:link, a:visited { color: var(--strong); font-weight: bold; text-decoration: none; }
 a:hover { color: var(--accent); }
 img { border: 0; }
@@ -176,7 +178,7 @@ select.in, .tc-member select, .tc-tools select { background: var(--code-bg); col
 
 /* 보기 */
 .tc-view { border-collapse: separate; border-spacing: 1px; background: var(--edge); table-layout: fixed; }
-.tc-view th { background: var(--row2); color: var(--accent); text-align: left; font-size: 14px; padding: 6px 10px; word-break: break-all; }
+.tc-view th { background: var(--row2); color: var(--accent); text-align: left; font-size: 13px; padding: 5px 10px; word-break: break-all; }
 .tc-view td { background: var(--row1); padding: 6px 10px; font-size: 12px; }
 .tc-view td.info { color: var(--muted); font-size: 11px; }
 .tc-view td.info b { color: var(--strong); }
@@ -190,7 +192,8 @@ select.in, .tc-member select, .tc-tools select { background: var(--code-bg); col
 
 /* 코멘트 */
 .tc-cmt { background: var(--row1); margin-top: 4px; padding: 5px 10px; }
-.tc-cmt .who, .tc-cmt .who div { display: inline; }
+.tc-cmt .who, .tc-cmt .who div { display: inline; font-size: 12px; }
+.tc-cmt .who table { display: inline-table; }
 .tc-cmt .when { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .tc-cmt .del { float: right; font-size: 11px; }
 .tc-cmt .text { font-size: 12px; margin-top: 2px; word-break: break-all; }
