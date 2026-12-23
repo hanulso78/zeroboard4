@@ -51,15 +51,15 @@ $action = burl('write', $b, $s, ['mode' => $mode, 'no' => $mode === 'write' ? nu
     <?php endif; ?>
 
     <?php if ((string) $setup['use_pds'] === '1'): ?>
-      <?php foreach ([1, 2] as $i): ?>
+      <?php for ($i = 1; $i <= $maxFiles; $i++): $ext = (string) $setup['pds_ext' . min($i, 2)]; ?>
         <label>파일 #<?= $i ?> <input type="file" name="file<?= $i ?>">
-          <small class="muted">최대 <?= e(fmt_size((int) $setup['max_upload_size'])) ?><?= $setup['pds_ext' . $i] ? ' · 허용: ' . e($setup['pds_ext' . $i]) : '' ?></small>
-          <?php if ($mode === 'modify' && $src && $src['s_file_name' . $i]): ?>
-            <span class="muted">현재: <?= e($src['s_file_name' . $i]) ?></span>
+          <small class="muted">최대 <?= e(fmt_size((int) $setup['max_upload_size'])) ?><?= $ext !== '' ? ' · 허용: ' . e($ext) : '' ?></small>
+          <?php if (isset($curFiles[$i])): ?>
+            <span class="muted">현재: <?= e($curFiles[$i]['name']) ?></span>
             <label class="inline"><input type="checkbox" name="del_file<?= $i ?>" value="1"> 삭제</label>
           <?php endif; ?>
         </label>
-      <?php endforeach; ?>
+      <?php endfor; ?>
     <?php endif; ?>
 
     <div class="board-actions">

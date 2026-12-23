@@ -102,6 +102,7 @@ final class Schema
                 use_pds CHAR(1) DEFAULT '0',
                 pds_ext1 VARCHAR(255) DEFAULT '',
                 pds_ext2 VARCHAR(255) DEFAULT '',
+                max_files TINYINT UNSIGNED NOT NULL DEFAULT 2,
                 use_homelink CHAR(1) NOT NULL DEFAULT '0',
                 use_filelink CHAR(1) NOT NULL DEFAULT '0',
                 use_cart CHAR(1) NOT NULL DEFAULT '0',
@@ -161,6 +162,17 @@ final class Schema
                 kind VARCHAR(16) NOT NULL,
                 ts INT NOT NULL,
                 KEY ip_kind (ip, kind, ts)
+            )$o",
+            // 신규: 3번째 이후 첨부 파일 (1, 2번은 기존처럼 게시판 테이블의 file_name1/2 칸에 저장)
+            'board_file' => 'CREATE TABLE ' . Db::t('board_file') . " (
+                no INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                board_no INT NOT NULL,
+                post_no INT NOT NULL,
+                idx TINYINT UNSIGNED NOT NULL,
+                file_name VARCHAR(255) NOT NULL,
+                s_file_name VARCHAR(255) NOT NULL,
+                download INT NOT NULL DEFAULT 0,
+                UNIQUE KEY post_idx (board_no, post_no, idx)
             )$o",
         ];
     }
@@ -238,6 +250,27 @@ final class Schema
         foreach (self::core() as $sql) {
             Db::pdo()->exec($sql);
         }
+    }
+
+    /** 예전 버전으로 설치한 DB 를 지금 구조로 맞춤 (bin/upgrade.php). 바뀐 내용을 돌려줌 */
+    public static function upgrade(): array
+    {
+        $done = [];
+        $core = self::core();
+        $have = fn(string $t) => (bool) Db::val('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$t]);
+        foreach ($core as $name => $sql) {
+            if (!$have(Db::prefix() . $name)) {
+                Db::pdo()->exec($sql);
+                $done[] = "table $name";
+            }
+        }
+        $col = (bool) Db::val('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',
+            [Db::prefix() . 'admin_table', 'max_files']);
+        if (!$col) {
+            Db::pdo()->exec('ALTER TABLE ' . Db::t('admin_table') . ' ADD max_files TINYINT UNSIGNED NOT NULL DEFAULT 2 AFTER pds_ext2');
+            $done[] = 'admin_table.max_files';
+        }
+        return $done;
     }
 
     public static function createBoard(string $id): void

@@ -42,8 +42,11 @@
 <tr><td class="lbl">링크 #2</td><td><input type=text name=sitelink2 value="<?=$sitelink2?>" maxlength=200 class="in" style="width:98%"></td></tr>
 <?=$hide_sitelink2_end?>
 <?=$hide_pds_start?>
-<tr><td class="lbl">첨부 #1</td><td class="small"><input type=file name=file1 class="in"> <?=$file_name1?></td></tr>
-<tr><td class="lbl">첨부 #2</td><td class="small"><input type=file name=file2 class="in"> <?=$file_name2?> <span class="muted">(최대 <?=$upload_limit?>)</span></td></tr>
+<?php for ($tc_i = 1; $tc_i <= $zb_max_files; $tc_i++) { ?>
+<tr><td class="lbl">첨부 #<?=$tc_i?></td><td class="small"><input type=file name=file<?=$tc_i?> class="in">
+  <?php if (isset($zb_cur_files[$tc_i])) { ?><span class="muted"><?=$zb_cur_files[$tc_i]?></span> <label><input type=checkbox name=del_file<?=$tc_i?> value=1> 삭제</label><?php } ?>
+  <?php if ($tc_i == 1) { ?><span class="muted">(파일당 최대 <?=$upload_limit?>)</span><?php } ?></td></tr>
+<?php } ?>
 <?=$hide_pds_end?>
 </table>
 </div>

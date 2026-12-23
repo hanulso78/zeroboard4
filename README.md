@@ -23,8 +23,8 @@ app/           코드 (웹에서 접근 금지)
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
 skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
-bin/           install.php, migrate.php (CLI)
-tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), legacy_fixture.sql
+bin/           install.php, migrate.php, upgrade.php (CLI)
+tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
 docs/          README 스크린샷
 ```
@@ -39,6 +39,24 @@ docs/          README 스크린샷
        --admin-id=admin --admin-name=관리자 --site-name="내 게시판"
    ```
    (관리자 비밀번호는 입력 프롬프트, `--admin-pass`, 또는 환경변수 `ZB_ADMIN_PASS`)
+
+## 업그레이드
+
+예전 버전으로 설치했다면 새 코드를 올린 뒤 한 번 실행합니다 (여러 번 실행해도 됩니다).
+
+```
+php bin/upgrade.php
+```
+
+## 첨부 파일 개수
+
+관리자 → 게시판 설정 → **첨부 파일 개수**(1~20, 기본 2)로 게시판마다 정합니다.
+
+- 1, 2번 파일은 예전처럼 게시판 테이블(`file_name1/2`)에, 3번부터는 `board_file` 테이블에 저장합니다.
+  그래서 예전 데이터와 예전 스킨은 그대로 동작하고, 예전 스킨에서는 1, 2번만 보입니다 (기본 화면과 tcltk_classic 스킨은 모두 보임).
+- 3번 이후 파일의 허용 확장자는 "파일 #2 이후 허용 확장자" 설정을 따릅니다.
+- 최대 크기는 파일 하나 기준입니다. 여러 파일을 한 번에 올리므로 PHP 의 `post_max_size` 가
+  (첨부 개수 × 최대 크기)보다 커야 하고, `max_file_uploads`(기본 20)보다 많이 둘 수 없습니다.
 
 ## 기존 제로보드에서 옮기기
 

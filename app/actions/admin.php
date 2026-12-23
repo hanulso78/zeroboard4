@@ -16,7 +16,7 @@ const ZB_BOARD_FIELDS = [
     'title' => 's', 'header' => 'h', 'footer' => 'h',
     'memo_num' => 'i', 'page_num' => 'i', 'cut_length' => 'i', 'max_upload_size' => 'i',
     'use_category' => 'b', 'use_html' => 'i', 'use_filter' => 'b', 'use_status' => 'b', 'use_pds' => 'b',
-    'pds_ext1' => 's', 'pds_ext2' => 's', 'use_homelink' => 'b', 'use_autolink' => 'b', 'use_comment' => 'b',
+    'pds_ext1' => 's', 'pds_ext2' => 's', 'max_files' => 'i', 'use_homelink' => 'b', 'use_autolink' => 'b', 'use_comment' => 'b',
     'use_showreply' => 'b', 'use_secret' => 'b',
     'grant_html' => 'g', 'grant_list' => 'g', 'grant_view' => 'g', 'grant_comment' => 'g', 'grant_write' => 'g',
     'grant_reply' => 'g', 'grant_delete' => 'g', 'grant_notice' => 'g', 'grant_view_secret' => 'g',
@@ -153,6 +153,8 @@ function act_admin_board(): void
     $vals['use_html'] = (string) max(0, min(2, (int) $vals['use_html']));
     $vals['memo_num'] = (string) max(1, min(200, (int) $vals['memo_num']));
     $vals['page_num'] = (string) max(1, min(50, (int) $vals['page_num']));
+    // 값이 없으면(예전 폼, 스크립트) 기존 값 / 새 게시판은 2 를 유지
+    $vals['max_files'] = (string) (isset($_POST['max_files']) ? max(1, min(20, (int) $vals['max_files'])) : (int) ($bd['max_files'] ?? 2));
     $vals['title'] = mb_substr($vals['title'], 0, 255);
     // 화면: 기본(default) 또는 skin/ 폴더의 기존 스킨
     $skin = p_str('skinname', 'default', 60);
@@ -196,6 +198,11 @@ function act_admin_board_delete(): void
         Upload::remove($r['file_name1']);
         Upload::remove($r['file_name2']);
     }
+    $ft = Db::t('board_file');
+    foreach (Db::all("SELECT file_name FROM $ft WHERE board_no=?", [$bd['no']]) as $r) {
+        Upload::remove($r['file_name']);
+    }
+    Db::exec("DELETE FROM $ft WHERE board_no=?", [$bd['no']]);
     Upload::removeBoardDir($id);
     Schema::dropBoard($id);
     Db::exec('DELETE FROM ' . Db::t('admin_table') . ' WHERE no=?', [$bd['no']]);

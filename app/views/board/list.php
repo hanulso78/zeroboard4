@@ -53,7 +53,7 @@ $sortLink = static function (string $col) use ($b, $s): string {
             <a href="<?= e(burl('view', $b, $s, ['no' => $r['no']])) ?>"<?= $r['preview'] !== '' ? ' title="' . e($r['preview']) . '"' : '' ?>><?= $subj ?></a>
           <?php else: ?><?= $subj ?><?php endif; ?>
           <?php if ((int) $r['total_comment'] > 0): ?><span class="cmt">[<?= (int) $r['total_comment'] ?>]</span><?php endif; ?>
-          <?php if ($r['s_file_name1'] || $r['s_file_name2']): ?><span class="icon" title="첨부파일">📎</span><?php endif; ?>
+          <?php if ($r['has_file']): ?><span class="icon" title="첨부파일">📎</span><?php endif; ?>
           <?php if ($new): ?><span class="new">N</span><?php endif; ?>
         </td>
         <td class="c-name"><?php if ((int) $r['ismember']): ?><a href="<?= e(url('member', ['member_no' => $r['ismember']])) ?>"><?= $name ?></a><?php else: ?><?= $name ?><?php endif; ?></td>

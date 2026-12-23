@@ -18,11 +18,12 @@ $tc_btn = function ($a, $label) {
 </tr>
 <?=$hide_sitelink1_start?><tr><td class="att">링크 #1 : <?=$sitelink1?></td></tr><?=$hide_sitelink1_end?>
 <?=$hide_sitelink2_start?><tr><td class="att">링크 #2 : <?=$sitelink2?></td></tr><?=$hide_sitelink2_end?>
-<?=$hide_download1_start?><tr><td class="att">첨부 #1 : <?=$a_file_link1?><?=$file_name1?></a> (<?=$file_size1?>, 받은 수 <?=$file_download1?>)</td></tr><?=$hide_download1_end?>
-<?=$hide_download2_start?><tr><td class="att">첨부 #2 : <?=$a_file_link2?><?=$file_name2?></a> (<?=$file_size2?>, 받은 수 <?=$file_download2?>)</td></tr><?=$hide_download2_end?>
+<?php foreach ($zb_files as $tc_i => $tc_f) { ?>
+<tr><td class="att">첨부 #<?=$tc_i?> : <a href="<?=$tc_f['link']?>"><?=$tc_f['name']?></a> (<?=$tc_f['size']?>, 받은 수 <?=$tc_f['count']?>)</td></tr>
+<?php } ?>
 <tr>
   <td class="body">
-    <?=$upload_image1?><?=$upload_image2?>
+    <?php foreach ($zb_files as $tc_f) if ($tc_f['image']) echo '<img src="' . $tc_f['inline'] . '" alt="' . $tc_f['name'] . '"><br>'; ?>
     <?=$memo?>
     <?php if ($ip) echo '<div class="ip">' . $ip . '</div>'; ?>
   </td>

@@ -227,6 +227,11 @@ function act_list(): void
     unset($r);
 
     $s['page'] = $page;
+    $extra = posts_with_extra_files($b, array_column($rows, 'no'));
+    foreach ($rows as &$r) {
+        $r['has_file'] = (string) $r['s_file_name1'] !== '' || (string) $r['s_file_name2'] !== '' || isset($extra[(int) $r['no']]);
+    }
+    unset($r);
     View::page('board/list', [
         'title' => $setup['title'] ?: $b['id'],
         'b' => $b, 's' => $s, 'rows' => $rows, 'total' => $total,
@@ -289,14 +294,13 @@ function act_view(): void
     }
 
     $files = [];
-    foreach ([1, 2] as $i) {
-        if ((string) $d['s_file_name' . $i] === '') continue;
-        $abs = Upload::absPath($d['file_name' . $i]);
+    foreach (post_files($b, $d) as $i => $pf) {
+        $abs = Upload::absPath($pf['path']);
         $files[$i] = [
-            'name' => $d['s_file_name' . $i],
+            'name' => $pf['name'],
             'size' => $abs ? filesize($abs) : 0,
-            'count' => (int) $d['download' . $i],
-            'image' => Upload::imageMime((string) $d['s_file_name' . $i], $abs) !== null,
+            'count' => $pf['download'],
+            'image' => Upload::imageMime($pf['name'], $abs) !== null,
             'exists' => $abs !== null,
         ];
     }
@@ -418,6 +422,7 @@ function act_write(): void
     View::page('board/write', [
         'title' => ['write' => '글쓰기', 'reply' => '답글쓰기', 'modify' => '글수정'][$mode],
         'b' => $b, 's' => $s, 'mode' => $mode, 'no' => $no, 'f' => $f, 'src' => $src,
+        'maxFiles' => max_files($b), 'curFiles' => ($mode === 'modify' && $src) ? post_files($b, $src) : [],
         'htmlMode' => html_mode($b),
         'needPassword' => !$b['member'] || ($mode === 'modify' && owner_access($b, $src) === 'password'),
         'guest' => !$b['member'] || ($mode === 'modify' && (int) $src['ismember'] === 0 && !$b['admin']),
@@ -538,14 +543,20 @@ function save_post(array $b, array $s, string $mode, ?array $src): void
     }
 
     // 첨부 파일
-    $newFiles = [1 => null, 2 => null];
+    // 1, 2번은 게시판 테이블 칸, 3번부터는 board_file 테이블. 3번 이후 확장자 제한은 파일 #2 설정을 따름
+    $maxFiles = max_files($b);
+    $newFiles = array_fill(1, max(2, $maxFiles), null);
     if ((string) $setup['use_pds'] === '1') {
-        foreach ([1, 2] as $i) {
-            $newFiles[$i] = Upload::store($_FILES['file' . $i] ?? null, $b['id'], $setup, (string) $setup['pds_ext' . $i], $admin);
-        }
-        if ($newFiles[1] && $newFiles[2] && $newFiles[1][1] === $newFiles[2][1]) {
-            Upload::remove($newFiles[2][0]);
-            abort(400, '같은 파일은 등록할 수 없습니다.');
+        $seenNames = [];
+        for ($i = 1; $i <= $maxFiles; $i++) {
+            $newFiles[$i] = Upload::store($_FILES['file' . $i] ?? null, $b['id'], $setup, (string) $setup['pds_ext' . min($i, 2)], $admin);
+            if ($newFiles[$i] && isset($seenNames[$newFiles[$i][1]])) {
+                foreach ($newFiles as $nf) {
+                    if ($nf) Upload::remove($nf[0]);
+                }
+                abort(400, '같은 파일은 등록할 수 없습니다.');
+            }
+            if ($newFiles[$i]) $seenNames[$newFiles[$i][1]] = true;
         }
     }
 
@@ -563,6 +574,7 @@ function save_post(array $b, array $s, string $mode, ?array $src): void
             $sets = ['name=?', 'email=?', 'homepage=?', 'subject=?', 'memo=?', 'sitelink1=?', 'sitelink2=?',
                 'use_html=?', 'reply_mail=?', 'is_secret=?', 'category=?'];
             $vals = [$name, $email, $homepage, $subject, $memo, $sitelink1, $sitelink2, (string) $useHtml, $replyMail, $isSecret, $category];
+            save_extra_files($b, (int) $src['no'], $newFiles, true);
             foreach ([1, 2] as $i) {
                 if ($newFiles[$i] || p_bool('del_file' . $i)) {
                     Upload::remove($src['file_name' . $i]);
@@ -610,6 +622,7 @@ function save_post(array $b, array $s, string $mode, ?array $src): void
             $sitelink1, $sitelink2, $f['file_name1'], $f['file_name2'], $f['s_file_name1'], $f['s_file_name2'], $now,
         ]);
         $newNo = Db::lastId();
+        save_extra_files($b, (int) $newNo, $newFiles, false);
         if ($father) {
             Db::exec("UPDATE $t SET child=? WHERE no=?", [$newNo, $father]);
         }
@@ -713,6 +726,11 @@ function delete_post(array $b, array $d): void
         foreach ($rows as $r) {
             $files[] = $r['file_name1'];
             $files[] = $r['file_name2'];
+            $ft = Db::t('board_file');
+            foreach (Db::all("SELECT file_name FROM $ft WHERE board_no=? AND post_no=?", [$b['setup']['no'], $r['no']]) as $x) {
+                $files[] = $x['file_name'];
+            }
+            Db::exec("DELETE FROM $ft WHERE board_no=? AND post_no=?", [$b['setup']['no'], $r['no']]);
             Db::exec('DELETE FROM ' . $b['tc'] . ' WHERE parent=?', [$r['no']]);
             Db::exec("DELETE FROM $t WHERE no=?", [$r['no']]);
             Db::exec('UPDATE ' . $b['tk'] . ' SET num=GREATEST(num-1,0) WHERE no=?', [$r['category']]);
@@ -858,20 +876,82 @@ function act_comment_delete(): void
  * 다운로드 / 추천
  * ------------------------------------------------------------------ */
 
+/** 게시판 설정의 첨부 파일 개수 (1~20) */
+function max_files(array $b): int
+{
+    return max(1, min(20, (int) ($b['setup']['max_files'] ?? 2)));
+}
+
+/**
+ * 글의 첨부 파일: [번호 => ['path' => 저장 경로, 'name' => 원래 이름, 'download' => 받은 수]]
+ * 1, 2번은 게시판 테이블 칸, 3번부터는 board_file 테이블
+ */
+function post_files(array $b, array $d): array
+{
+    $out = [];
+    foreach ([1, 2] as $i) {
+        if ((string) ($d['s_file_name' . $i] ?? '') !== '') {
+            $out[$i] = ['path' => (string) $d['file_name' . $i], 'name' => (string) $d['s_file_name' . $i], 'download' => (int) ($d['download' . $i] ?? 0)];
+        }
+    }
+    foreach (Db::all('SELECT idx, file_name, s_file_name, download FROM ' . Db::t('board_file')
+        . ' WHERE board_no=? AND post_no=? ORDER BY idx', [$b['setup']['no'], $d['no']]) as $r) {
+        $out[(int) $r['idx']] = ['path' => (string) $r['file_name'], 'name' => (string) $r['s_file_name'], 'download' => (int) $r['download']];
+    }
+    return $out;
+}
+
+/** 목록에서 3번째 이후 첨부가 있는 글 번호 (첨부 아이콘용) */
+function posts_with_extra_files(array $b, array $nos): array
+{
+    $nos = array_values(array_unique(array_map('intval', $nos)));
+    if (!$nos) return [];
+    $in = implode(',', array_fill(0, count($nos), '?'));
+    $rows = Db::all('SELECT DISTINCT post_no FROM ' . Db::t('board_file') . " WHERE board_no=? AND post_no IN ($in)",
+        array_merge([$b['setup']['no']], $nos));
+    return array_fill_keys(array_map(fn($r) => (int) $r['post_no'], $rows), true);
+}
+
+/** 3번째 이후 첨부 저장 (글쓰기 트랜잭션 안에서 호출). 수정이면 새 파일/삭제 표시가 있는 칸의 예전 파일을 지움 */
+function save_extra_files(array $b, int $postNo, array $newFiles, bool $modify): void
+{
+    $ft = Db::t('board_file');
+    $bno = (int) $b['setup']['no'];
+    foreach ($newFiles as $i => $nf) {
+        if ($i < 3) continue;
+        if ($modify && ($nf || p_bool('del_file' . $i))) {
+            $old = Db::val("SELECT file_name FROM $ft WHERE board_no=? AND post_no=? AND idx=?", [$bno, $postNo, $i]);
+            if ($old !== null) {
+                Upload::remove((string) $old);
+                Db::exec("DELETE FROM $ft WHERE board_no=? AND post_no=? AND idx=?", [$bno, $postNo, $i]);
+            }
+        }
+        if ($nf) {
+            Db::exec("INSERT INTO $ft (board_no, post_no, idx, file_name, s_file_name) VALUES (?,?,?,?,?)", [$bno, $postNo, $i, $nf[0], $nf[1]]);
+        }
+    }
+}
+
 function act_download(): void
 {
     $b = board_ctx(g_str('id'));
     need($b, 'view');
     $d = get_post($b, g_int('no'));
-    $i = g_int('f', g_int('filenum', 1)) === 2 ? 2 : 1;
-    if (!$d || (string) $d['s_file_name' . $i] === '') abort(404, '파일이 없습니다.');
+    $i = g_int('f', g_int('filenum', 1));
+    $pf = $d ? (post_files($b, $d)[$i] ?? null) : null;
+    if (!$pf) abort(404, '파일이 없습니다.');
     if (!secret_ok($b, $d)) abort(403, '권한이 없습니다.');
-    $abs = Upload::absPath($d['file_name' . $i]);
+    $abs = Upload::absPath($pf['path']);
     if ($abs === null) abort(404, '파일을 찾을 수 없습니다.');
-    $name = (string) $d['s_file_name' . $i];
+    $name = $pf['name'];
     $inline = g_str('inline') === '1' ? Upload::imageMime($name, $abs) : null;
     if ($inline === null) {
-        Db::exec('UPDATE ' . $b['t'] . " SET download$i=download$i+1 WHERE no=?", [$d['no']]);
+        if ($i <= 2) {
+            Db::exec('UPDATE ' . $b['t'] . " SET download$i=download$i+1 WHERE no=?", [$d['no']]);
+        } else {
+            Db::exec('UPDATE ' . Db::t('board_file') . ' SET download=download+1 WHERE board_no=? AND post_no=? AND idx=?',
+                [$b['setup']['no'], $d['no'], $i]);
+        }
     }
     session_write_close();
     Upload::send($abs, $name, $inline);

@@ -2,7 +2,7 @@
 $v = $bd ?? [
     'title' => '', 'skinname' => 'default', 'table_width' => 95, 'header' => '', 'footer' => '', 'memo_num' => 15, 'page_num' => 8, 'cut_length' => 0,
     'max_upload_size' => 2097152, 'use_category' => '0', 'use_html' => '1', 'use_filter' => '1', 'use_status' => '1',
-    'use_pds' => '0', 'pds_ext1' => '', 'pds_ext2' => '', 'use_homelink' => '0', 'use_autolink' => '1', 'use_comment' => '1',
+    'use_pds' => '0', 'pds_ext1' => '', 'pds_ext2' => '', 'max_files' => 2, 'use_homelink' => '0', 'use_autolink' => '1', 'use_comment' => '1',
     'use_showreply' => '1', 'use_secret' => '1', 'grant_html' => 2, 'grant_list' => 10, 'grant_view' => 10,
     'grant_comment' => 10, 'grant_write' => 10, 'grant_reply' => 10, 'grant_delete' => 1, 'grant_notice' => 1,
     'grant_view_secret' => 1, 'filter' => '', 'avoid_tag' => 'b,i,u,font,br,p,span,a,img,strong,em', 'avoid_ip' => '',
@@ -59,8 +59,9 @@ $grants = ['grant_list' => '목록 보기', 'grant_view' => '글 읽기', 'grant
     <fieldset><legend>자료실</legend>
       <label><input type="checkbox" name="use_pds" value="1" <?= $chk('use_pds') ?>> 파일 업로드</label>
       <label>최대 크기(byte) <input type="number" name="max_upload_size" min="0" value="<?= (int) $v['max_upload_size'] ?>"></label>
+      <label>첨부 파일 개수 (1~20) <input type="number" name="max_files" min="1" max="20" value="<?= (int) $v['max_files'] ?>"></label>
       <label>파일 #1 허용 확장자 (비우면 모두, 위험한 형식은 항상 차단) <input type="text" name="pds_ext1" value="<?= e($v['pds_ext1']) ?>"></label>
-      <label>파일 #2 허용 확장자 <input type="text" name="pds_ext2" value="<?= e($v['pds_ext2']) ?>"></label>
+      <label>파일 #2 이후 허용 확장자 <input type="text" name="pds_ext2" value="<?= e($v['pds_ext2']) ?>"></label>
     </fieldset>
     <fieldset><legend>권한 (해당 레벨 이하만 가능, 1=최고 ~ 10=비회원)</legend>
       <div class="grid3">

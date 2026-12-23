@@ -239,6 +239,23 @@ function legacy_row(array $b, array $s, array $d, array &$v, bool $view, int $lo
         }
     }
 
+    // 새 스킨용: 3번째 이후까지 모든 첨부 [번호 => [link, inline, name, size, count, image]] (값은 모두 이스케이프됨)
+    // 예전 스킨은 file_name1/2 등만 쓰므로 3번째 이후는 보이지 않음
+    $v['zb_files'] = [];
+    if ($view) {
+        foreach (post_files($b, $d) as $i => $pf) {
+            $abs = Upload::absPath($pf['path']);
+            $v['zb_files'][$i] = [
+                'link' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i])),
+                'inline' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'inline' => 1])),
+                'name' => e($pf['name']),
+                'size' => fmt_size($abs ? (int) filesize($abs) : 0),
+                'count' => $pf['download'],
+                'image' => $abs !== null && Upload::imageMime($pf['name'], $abs) !== null,
+            ];
+        }
+    }
+
     $cat = (int) $d['category'];
     $v['category_name'] = ((string) $setup['use_category'] === '1' && isset($b['cats'][$cat])) ? e((string) $b['cats'][$cat]['name']) : '&nbsp;';
     $v['reg_date'] = legacy_date_span((int) $d['reg_date']);
@@ -442,6 +459,14 @@ function legacy_write(array $b, array $s, string $mode, int $no, array $f, ?arra
     foreach ([1, 2] as $i) {
         $v['file_name' . $i] = ($mode === 'modify' && $src && (string) $src['s_file_name' . $i] !== '')
             ? '<br>&nbsp;' . e((string) $src['s_file_name' . $i]) . "이 등록되어 있습니다. <input type=checkbox name=del_file$i value=1> 삭제" : '';
+    }
+    // 새 스킨용: 첨부 개수와 수정 중인 글의 현재 파일 이름(이스케이프됨)
+    $v['zb_max_files'] = max_files($b);
+    $v['zb_cur_files'] = [];
+    if ($mode === 'modify' && $src) {
+        foreach (post_files($b, $src) as $i => $pf) {
+            $v['zb_cur_files'][$i] = e($pf['name']);
+        }
     }
     $uh = (int) $f['use_html'];
     $v['use_html'] = ($uh ? ' checked ' : '') . " value='" . ($mode !== 'reply' && $uh ? $uh : 1) . "' onclick='check_use_html(this)'><ZeroBoard";
