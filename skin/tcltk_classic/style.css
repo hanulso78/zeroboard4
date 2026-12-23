@@ -124,8 +124,14 @@ mark { background: var(--mark); color: var(--strong); }
 .muted { color: var(--muted); }
 
 /* 볼록 / 오목 */
-.cvx, .btn, .tc-list th, .tc-list td, .tc-view th, .tc-view td, .tc-cmt, .tc-head td, .tc-panel {
+.cvx, .btn {
   border: 1px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+}
+/* 표 칸, 상자: 입체를 약하게 (밝은 쪽 30%, 어두운 쪽 45% 만 섞음) */
+.tc-list th, .tc-list td, .tc-view th, .tc-view td, .tc-cmt, .tc-head td, .tc-panel {
+  border: 1px solid;
+  border-color: color-mix(in srgb, var(--hi) 30%, transparent) color-mix(in srgb, var(--lo) 45%, transparent)
+                color-mix(in srgb, var(--lo) 45%, transparent) color-mix(in srgb, var(--hi) 30%, transparent);
 }
 .ccv, .tc-list, .tc-view, .in, input.in, textarea.in, select.in {
   border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
@@ -151,7 +157,7 @@ textarea.in { line-height: 1.5; font-family: var(--font); }
 select.in, .tc-member select, .tc-tools select { background: var(--code-bg); color: var(--strong); font-size: 12px; }
 
 /* 목록 */
-.tc-list { border-collapse: separate; border-spacing: 1px; background: var(--edge); table-layout: fixed; }
+.tc-list { border-collapse: separate; border-spacing: 0; background: var(--edge); table-layout: fixed; }
 .tc-list th { background: var(--row2); color: var(--accent); font-size: 12px; padding: 4px 6px; white-space: nowrap; }
 .tc-list th a, .tc-list th a:link, .tc-list th a:visited { color: var(--accent); }
 .tc-list td { font-size: 12px; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -177,7 +183,7 @@ select.in, .tc-member select, .tc-tools select { background: var(--code-bg); col
 .tc-search label { font-size: 11px; color: var(--muted); margin-right: 4px; }
 
 /* 보기 */
-.tc-view { border-collapse: separate; border-spacing: 1px; background: var(--edge); table-layout: fixed; }
+.tc-view { border-collapse: separate; border-spacing: 0; background: var(--edge); table-layout: fixed; }
 .tc-view th { background: var(--row2); color: var(--accent); text-align: left; font-size: 13px; padding: 5px 10px; word-break: break-all; }
 .tc-view td { background: var(--row1); padding: 6px 10px; font-size: 12px; }
 .tc-view td.info { color: var(--muted); font-size: 11px; }
