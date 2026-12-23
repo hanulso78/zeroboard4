@@ -271,7 +271,8 @@ final class Schema
             $done[] = 'admin_table.max_files';
         }
         // 이름이 바뀐 스킨 (예전 이름 => 새 이름). 스킨 폴더가 새 이름으로만 있을 때 게시판 설정을 옮김
-        foreach (['tcltk_classic' => 'classic', 'tcltk_gallery' => 'classic_gallery'] as $old => $new) {
+        foreach (['tcltk_classic' => 'classic_board', 'classic' => 'classic_board',
+            'modern_dark' => 'modern_dark_board', 'tcltk_gallery' => 'classic_gallery'] as $old => $new) {
             if (!is_dir(ZB_ROOT . '/skin/' . $old) && is_dir(ZB_ROOT . '/skin/' . $new)) {
                 $n = Db::exec('UPDATE ' . Db::t('admin_table') . ' SET skinname=? WHERE skinname=?', [$new, $old]);
                 if ($n) $done[] = "skin $old -> $new ($n)";
