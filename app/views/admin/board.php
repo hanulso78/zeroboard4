@@ -1,6 +1,6 @@
 <?php
 $v = $bd ?? [
-    'title' => '', 'header' => '', 'footer' => '', 'memo_num' => 15, 'page_num' => 8, 'cut_length' => 0,
+    'title' => '', 'skinname' => 'default', 'table_width' => 95, 'header' => '', 'footer' => '', 'memo_num' => 15, 'page_num' => 8, 'cut_length' => 0,
     'max_upload_size' => 2097152, 'use_category' => '0', 'use_html' => '1', 'use_filter' => '1', 'use_status' => '1',
     'use_pds' => '0', 'pds_ext1' => '', 'pds_ext2' => '', 'use_homelink' => '0', 'use_autolink' => '1', 'use_comment' => '1',
     'use_showreply' => '1', 'use_secret' => '1', 'grant_html' => 2, 'grant_list' => 10, 'grant_view' => 10,
@@ -23,6 +23,16 @@ $grants = ['grant_list' => '목록 보기', 'grant_view' => '글 읽기', 'grant
       </label>
     <?php endif; ?>
     <label>제목 <input type="text" name="title" maxlength="255" value="<?= e($v['title']) ?>"></label>
+    <div class="grid3">
+      <label>화면(스킨)
+        <select name="skinname">
+          <option value="default">기본 화면</option>
+          <?php foreach (LegacySkin::available() as $sk): ?><option value="<?= e($sk) ?>" <?= (string) $v['skinname'] === $sk ? 'selected' : '' ?>><?= e($sk) ?> (기존 스킨)</option><?php endforeach; ?>
+        </select>
+      </label>
+      <label>게시판 폭(100 이하는 %) <input type="number" name="table_width" min="10" max="3000" value="<?= (int) $v['table_width'] ?>"></label>
+    </div>
+    <p class="muted">기존 스킨은 skin/ 폴더에 넣으면 여기에 나타납니다. 기존 스킨 화면에서는 스킨의 인라인 스크립트 때문에 보안 정책(CSP)이 조금 완화됩니다.</p>
     <div class="grid3">
       <label>한 페이지 글 수 <input type="number" name="memo_num" min="1" max="200" value="<?= (int) $v['memo_num'] ?>"></label>
       <label>페이지 링크 수 <input type="number" name="page_num" min="1" max="50" value="<?= (int) $v['page_num'] ?>"></label>

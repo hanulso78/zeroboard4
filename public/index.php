@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 require ZB_APP . '/actions/board.php';
 require ZB_APP . '/actions/member.php';
 require ZB_APP . '/actions/admin.php';
+require ZB_APP . '/actions/legacy.php';
 
 $routes = [
     'home' => 'act_home',
@@ -13,6 +14,7 @@ $routes = [
     'delete_selected' => 'act_delete_selected', 'secret' => 'act_secret',
     'comment' => 'act_comment', 'comment_delete' => 'act_comment_delete',
     'download' => 'act_download', 'vote' => 'act_vote',
+    'poll_vote' => 'act_poll_vote', 'legacy_select' => 'act_legacy_select',
     // 회원
     'login' => 'act_login', 'logout' => 'act_logout', 'join' => 'act_join', 'modify' => 'act_modify',
     'leave' => 'act_leave', 'member' => 'act_member',

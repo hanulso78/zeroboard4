@@ -13,14 +13,18 @@ public/        웹 문서 루트 (여기만 공개)
   index.php    모든 기능의 진입점 (index.php?act=list&id=free ...)
   zboard.php, view.php ...  예전 주소 → 새 주소로 301 이동
   latest.php   다른 페이지에 최근 글 넣기
+  skin.php     기존 스킨의 이미지/CSS 제공 (skin.php/<스킨>/<파일>)
+  write_ok.php, comment_ok.php, list_all.php ...  기존 스킨 폼이 보내는 주소
 app/           코드 (웹에서 접근 금지)
   config.php   설정 (설치 시 생성) / config.default.php 기본값
   lib/         DB, 인증, HTML 정화, 업로드 등
   actions/     게시판, 회원, 관리자 기능
   views/       화면 템플릿
-storage/       업로드 파일, 로그 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
+  legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
+skin/         기존 제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote 포함, 웹에서 직접 접근 금지)
+storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php (CLI)
-tests/         smoke_test.php (HTTP 기능/보안 테스트), legacy_fixture.sql
+tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
 ```
 
@@ -51,6 +55,23 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 - `--legacy-dir` 의 `data/` 에서 첨부파일을 `storage/uploads/` 로 복사합니다 (EUC-KR 파일 이름도 처리).
 - 같은 아이디(대소문자만 다른 경우 포함)가 여러 개면 처음 것만 옮기고 경고를 출력합니다.
 
+## 기존 스킨
+
+예전 제로보드 4 스킨을 그대로 쓸 수 있습니다. `skin/` 폴더에 스킨 폴더를 넣고(EUC-KR 이어도 됨),
+관리자 → 게시판 설정 → **화면(스킨)** 에서 고르면 됩니다. 마이그레이션한 게시판은 예전 스킨 이름을 그대로 가지므로,
+같은 이름의 스킨이 `skin/` 에 있으면 예전 모습으로, 없으면 기본 화면으로 나옵니다.
+
+- 스킨 PHP 파일은 처음 쓸 때 PHP 8 용으로 변환해 `storage/skin_cache` 에 저장합니다
+  (EUC-KR → UTF-8, `<?` 짧은 태그, `$data[no]` 같은 따옴표 없는 배열 키, `eregi()` 등).
+- 스킨에 넘기는 값(제목, 이름, 본문, 코멘트, 링크 등)은 모두 이스케이프되거나 HTML 정화를 거친 값이라 XSS 수정은 그대로 유지됩니다.
+- 스킨의 POST 폼에는 CSRF 토큰을 자동으로 넣고, 추천/로그아웃/설문 투표 링크에는 토큰을 붙입니다.
+- 스킨 안의 `include` 는 같은 스킨 폴더의 파일과 `include/vote_check.php`, `include/get_reply.php`(대체 구현)만 허용합니다.
+- **보안상 차이**: 스킨이 인라인 스크립트와 `onclick` 등을 쓰기 때문에 스킨 화면에서는 CSP 에 `unsafe-inline` 을 허용합니다.
+  기본 화면보다 XSS 방어가 한 겹 적습니다.
+- **스킨 파일은 PHP 코드로 실행됩니다.** 믿을 수 있는 스킨만 넣으세요.
+- 지원하지 않는 것: 미리보기, 그림창고(image_box), 선택 글 모아보기/이동/복사(삭제만 지원), 폼메일 레이어, 쪽지 알림 소리(Flash).
+  DB 를 직접 조회하거나 제로보드 내부 파일을 include 하는 스킨은 그 부분이 동작하지 않습니다.
+
 ## 보안 관련 변경
 
 | 원본 문제 | 바뀐 점 |
@@ -77,7 +98,7 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 
 - 유지: 그룹/게시판/회원 관리, 권한(레벨 1~10), 카테고리, 공지, 답글(들여쓰기 순서 동일), 비밀글,
   코멘트, 첨부 2개, 링크 2개, 추천, 조회수, 검색/정렬, 금지어, IP 차단, 쪽지, 게시판 관리자, 최근 글
-- 제거/대체: 스킨 시스템(기본 화면 하나), 우편번호 검색, 이미지 박스, 아이디/비밀번호 찾기(주민번호 기반),
+- 제거/대체: 우편번호 검색, 이미지 박스, 아이디/비밀번호 찾기(주민번호 기반),
   DB 백업/제거/세션 정리/게시물 추적/단체 메일(관리 도구는 mysqldump 등 서버 도구 사용), 현재 접속자 수
 - 예전 주소 `zboard.php?id=..&no=..`, `view.php`, `write.php` 등은 새 주소로 자동 이동
 

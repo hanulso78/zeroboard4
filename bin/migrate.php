@@ -246,7 +246,8 @@ $n = copy_table($src, $lp . 'admin_table', Db::prefix() . 'admin_table', static 
     $r['header'] = stripslashes((string) $r['header']);
     $r['footer'] = stripslashes((string) $r['footer']);
     $r['filter'] = plain($r['filter']);
-    $r['skinname'] = 'default';
+    // 기존 스킨 이름 유지 (skin/ 폴더에 같은 이름의 스킨이 없으면 기본 화면으로 표시됨)
+    $r['skinname'] = preg_match('/^[A-Za-z0-9_\-]{1,60}$/', (string) $r['skinname']) ? (string) $r['skinname'] : 'default';
     return $r;
 });
 echo "게시판 설정 {$n}개\n";

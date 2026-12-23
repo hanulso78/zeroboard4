@@ -207,6 +207,21 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
 }
 
+/**
+ * POST 이거나, 주소에 CSRF 토큰(_csrf)이 붙은 GET 요청만 허용
+ * (기존 스킨이 링크로 부르는 추천/로그아웃/설문 투표용)
+ */
+function require_post_or_token(): void
+{
+    if (!is_post()) {
+        $tok = $_GET['_csrf'] ?? '';
+        if (is_string($tok) && $tok !== '' && !empty($_SESSION['_csrf']) && hash_equals((string) $_SESSION['_csrf'], $tok)) {
+            return;
+        }
+    }
+    require_post();
+}
+
 /** POST 요청 + CSRF 토큰 + Origin 검사 */
 function require_post(): void
 {

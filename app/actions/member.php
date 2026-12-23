@@ -37,10 +37,10 @@ function act_login(): void
 
 function act_logout(): void
 {
-    require_post();
+    require_post_or_token();
     Auth::logout();
     flash('로그아웃 되었습니다.');
-    redirect(safe_redirect_target(p_str('s_url', '', 1000), url('home')));
+    redirect(safe_redirect_target(is_post() ? p_str('s_url', '', 1000) : g_str('s_url', '', 1000), url('home')));
 }
 
 function member_join_group(): array

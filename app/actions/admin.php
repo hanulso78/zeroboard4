@@ -154,6 +154,10 @@ function act_admin_board(): void
     $vals['memo_num'] = (string) max(1, min(200, (int) $vals['memo_num']));
     $vals['page_num'] = (string) max(1, min(50, (int) $vals['page_num']));
     $vals['title'] = mb_substr($vals['title'], 0, 255);
+    // 화면: 기본(default) 또는 skin/ 폴더의 기존 스킨
+    $skin = p_str('skinname', 'default', 60);
+    $vals['skinname'] = in_array($skin, LegacySkin::available(), true) ? $skin : 'default';
+    $vals['table_width'] = (string) max(10, min(3000, p_int('table_width', 95)));
 
     if ($bd) {
         $sets = implode(',', array_map(static fn($k) => "$k=?", array_keys($vals)));
@@ -170,7 +174,6 @@ function act_admin_board(): void
         Schema::createBoard($id);
         $vals['name'] = $id;
         $vals['group_no'] = (string) $gno;
-        $vals['skinname'] = 'default';
         $cols = implode(',', array_keys($vals));
         $qs = implode(',', array_fill(0, count($vals), '?'));
         Db::exec('INSERT INTO ' . Db::t('admin_table') . " ($cols) VALUES ($qs)", array_values($vals));

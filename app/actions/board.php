@@ -209,9 +209,14 @@ function act_list(): void
         ? "headnum $dir, arrangenum $dir"
         : $s['select_arrange'] . " $dir, no DESC";
 
-    $rows = Db::all('SELECT no, headnum, arrangenum, depth, ismember, islevel, name, subject, category, is_secret,
-            reg_date, hit, vote, total_comment, s_file_name1, s_file_name2, download1, download2, memo
-        FROM ' . $b['t'] . $w . " ORDER BY $order LIMIT $offset, $per", $params);
+    $cols = skin_of($b) ? '*' : 'no, headnum, arrangenum, depth, ismember, islevel, name, subject, category, is_secret,
+            reg_date, hit, vote, total_comment, s_file_name1, s_file_name2, download1, download2, memo';
+    $rows = Db::all("SELECT $cols FROM " . $b['t'] . $w . " ORDER BY $order LIMIT $offset, $per", $params);
+    if (skin_of($b)) {
+        $s['page'] = $page;
+        legacy_list($b, $s, $rows, $total, $pages);
+        return;
+    }
 
     // 목록에서 내용 미리보기(마우스 올림)용 요약
     foreach ($rows as &$r) {
@@ -245,6 +250,10 @@ function act_view(): void
         abort(404, '선택하신 게시물이 존재하지 않습니다.');
     }
     if (!secret_ok($b, $d)) {
+        if (skin_of($b)) {
+            legacy_ask($b, $s, '이 글은 비밀글입니다.<br>비밀번호를 입력하여 주십시요', burl('secret', $b, $s, ['no' => $no]), true, ['no' => $no]);
+            return;
+        }
         View::page('board/password', [
             'title' => '비밀글', 'b' => $b, 's' => $s,
             'message' => '이 글은 비밀글입니다. 비밀번호를 입력하여 주십시요.',
@@ -266,7 +275,7 @@ function act_view(): void
     }
 
     // 이전/다음 글 (원글 기준)
-    $cols = 'no, subject, name, reg_date, total_comment, is_secret, headnum';
+    $cols = 'no, subject, name, reg_date, total_comment, is_secret, headnum, hit, vote, ismember, islevel, depth';
     $prev = Db::row("SELECT $cols FROM " . $b['t'] . ' WHERE arrangenum=0 AND headnum<? ORDER BY headnum DESC LIMIT 1', [$d['headnum']]);
     $next = Db::row("SELECT $cols FROM " . $b['t'] . ' WHERE arrangenum=0 AND headnum>? ORDER BY headnum ASC LIMIT 1', [$d['headnum']]);
 
@@ -293,6 +302,11 @@ function act_view(): void
     }
 
     $votes = $_SESSION['zb_vote'] ?? [];
+    if (skin_of($b)) {
+        $thr = count($thread) > 1 ? Db::all('SELECT * FROM ' . $b['t'] . ' WHERE headnum=? ORDER BY arrangenum LIMIT 200', [$d['headnum']]) : [];
+        legacy_view($b, $s, $d, $prev, $next, $thr, $comments, !(is_array($votes) && in_array($key, $votes, true)));
+        return;
+    }
     View::page('board/view', [
         'title' => $d['subject'],
         'b' => $b, 's' => $s, 'd' => $d, 'prev' => $prev, 'next' => $next,
@@ -395,6 +409,12 @@ function act_write(): void
         }
     }
 
+    $guestFields = !$b['member'] || ($mode === 'modify' && (int) $src['ismember'] === 0 && !$b['admin']);
+    $canNotice = can($b, 'notice') && ($mode === 'write' || ($mode === 'modify' && (int) $src['arrangenum'] === 0));
+    if (skin_of($b)) {
+        legacy_write($b, $s, $mode, $no, $f, $src, $guestFields, $canNotice);
+        return;
+    }
     View::page('board/write', [
         'title' => ['write' => '글쓰기', 'reply' => '답글쓰기', 'modify' => '글수정'][$mode],
         'b' => $b, 's' => $s, 'mode' => $mode, 'no' => $no, 'f' => $f, 'src' => $src,
@@ -456,6 +476,10 @@ function save_post(array $b, array $s, string $mode, ?array $src): void
         $name = trim(p_str('name', '', 20));
         $email = clean_email(p_str('email', '', 255));
         $homepage = clean_homepage(p_str('homepage', '', 255));
+        // 관리자가 비회원 글을 고칠 때 작성자 칸이 없으면 원래 값 유지
+        if ($mode === 'modify' && !isset($_POST['name'])) {
+            $name = (string) $src['name']; $email = (string) $src['email']; $homepage = (string) $src['homepage'];
+        }
         if (is_blank($name)) abort(400, '이름을 입력하셔야 합니다.');
     }
 
@@ -645,6 +669,11 @@ function act_delete(): void
     if ((int) $d['child'] && !$b['admin']) abort(400, '답글이 있는 글은 삭제할 수 없습니다.');
 
     if (!is_post()) {
+        if (skin_of($b)) {
+            legacy_ask($b, $s, e('"' . $d['subject'] . '" 글을 삭제하시겠습니까?') . ((int) $d['child'] ? '<br>(답글도 함께 삭제됩니다)' : ''),
+                burl('delete', $b, $s, ['no' => $d['no']]), $acc === 'password', ['no' => (int) $d['no']]);
+            return;
+        }
         View::page('board/confirm', [
             'title' => '글 삭제', 'b' => $b, 's' => $s,
             'message' => '"' . $d['subject'] . '" 글을 삭제하시겠습니까?'
@@ -722,6 +751,13 @@ function act_delete_selected(): void
             $n++;
         }
     }
+    if (g_str('popup') === '1') {
+        // 기존 스킨의 게시물 정리 창: 부모 창 새로 고침 후 닫기
+        LegacySkin::sendHeaders();
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>if(opener){opener.location.reload();}window.close();</script>'
+            . e("{$n}개의 글을 삭제했습니다.") . '</body></html>';
+        return;
+    }
     flash("{$n}개의 글을 삭제했습니다.");
     redirect(burl('list', $b, $s));
 }
@@ -788,6 +824,11 @@ function act_comment_delete(): void
     $acc = owner_access($b, $c);
     if ($acc === 'deny') abort(403, '삭제 권한이 없습니다.');
     if (!is_post()) {
+        if (skin_of($b)) {
+            legacy_ask($b, $s, '코멘트를 삭제하시겠습니까?', burl('comment_delete', $b, $s, ['no' => $no, 'c_no' => $c['no']]),
+                $acc === 'password', ['no' => $no, 'c_no' => (int) $c['no']]);
+            return;
+        }
         View::page('board/confirm', [
             'title' => '코멘트 삭제', 'b' => $b, 's' => $s,
             'message' => '코멘트를 삭제하시겠습니까?',
@@ -838,7 +879,7 @@ function act_download(): void
 
 function act_vote(): void
 {
-    require_post();
+    require_post_or_token();
     $b = board_ctx(g_str('id'));
     need($b, 'view');
     $s = list_state();
