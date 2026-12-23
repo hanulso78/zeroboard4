@@ -882,25 +882,6 @@ function max_files(array $b): int
     return max(1, min(20, (int) ($b['setup']['max_files'] ?? 2)));
 }
 
-/**
- * 글의 첨부 파일: [번호 => ['path' => 저장 경로, 'name' => 원래 이름, 'download' => 받은 수]]
- * 1, 2번은 게시판 테이블 칸, 3번부터는 board_file 테이블
- */
-function post_files(array $b, array $d): array
-{
-    $out = [];
-    foreach ([1, 2] as $i) {
-        if ((string) ($d['s_file_name' . $i] ?? '') !== '') {
-            $out[$i] = ['path' => (string) $d['file_name' . $i], 'name' => (string) $d['s_file_name' . $i], 'download' => (int) ($d['download' . $i] ?? 0)];
-        }
-    }
-    foreach (Db::all('SELECT idx, file_name, s_file_name, download FROM ' . Db::t('board_file')
-        . ' WHERE board_no=? AND post_no=? ORDER BY idx', [$b['setup']['no'], $d['no']]) as $r) {
-        $out[(int) $r['idx']] = ['path' => (string) $r['file_name'], 'name' => (string) $r['s_file_name'], 'download' => (int) $r['download']];
-    }
-    return $out;
-}
-
 /** 목록에서 3번째 이후 첨부가 있는 글 번호 (첨부 아이콘용) */
 function posts_with_extra_files(array $b, array $nos): array
 {

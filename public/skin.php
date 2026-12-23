@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /*
  * 기존 스킨의 이미지/CSS 제공: skin.php/<스킨>/<파일>
+ * 최근 글 스킨(latest_skin) 이미지: skin.php/_latest/<스킨>/images/<파일>
  * 스킨 폴더(../skin)는 웹에 공개하지 않고, 정해진 확장자의 파일만 이 스크립트로 내보냅니다.
  */
 $types = [
@@ -16,6 +17,10 @@ if ($path === '' && isset($_GET['f']) && is_string($_GET['f'])) {
 $path = ltrim(str_replace('\\', '/', $path), '/');
 $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 $root = realpath(dirname(__DIR__) . '/skin');
+if (str_starts_with($path, '_latest/')) {
+    $path = substr($path, 8);
+    $root = realpath(dirname(__DIR__) . '/latest_skin');
+}
 $file = $root ? realpath($root . '/' . $path) : false;
 
 if (!isset($types[$ext]) || !preg_match('#^[A-Za-z0-9_\-]{1,60}/[A-Za-z0-9_\-./]{1,200}$#', $path) || str_contains($path, '..')

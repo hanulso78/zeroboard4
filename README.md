@@ -12,7 +12,7 @@ Zeroboard 4.1 pl10 을 PHP 8.2+ / MariaDB 10.3+ (MySQL 5.7+) 에서 돌아가도
 public/        웹 문서 루트 (여기만 공개)
   index.php    모든 기능의 진입점 (index.php?act=list&id=free ...)
   zboard.php, view.php ...  예전 주소 → 새 주소로 301 이동
-  latest.php   다른 페이지에 최근 글 넣기
+  latest.php   다른 페이지에 최근 글 넣기 (예전 최근 글 스킨, print_bbs() 등)
   skin.php     기존 스킨의 이미지/CSS 제공 (skin.php/<스킨>/<파일>)
   write_ok.php, comment_ok.php, list_all.php ...  기존 스킨 폼이 보내는 주소
 app/           코드 (웹에서 접근 금지)
@@ -21,10 +21,11 @@ app/           코드 (웹에서 접근 금지)
   actions/     게시판, 회원, 관리자 기능
   views/       화면 템플릿
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
+latest_skin/   예전 최근 글 스킨 (제로보드 배포본의 default, nzeo, 웹에서 직접 접근 금지)
 skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php, upgrade.php (CLI)
-tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), legacy_fixture.sql
+tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
 docs/          README 스크린샷
 ```
@@ -113,6 +114,27 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 이미지 첨부 글 보기와 코멘트:
 
 ![보기](docs/screenshots/tcltk_classic_view.png)
+
+## 최근 글 스킨 (latest_skin)
+
+예전 제로보드의 최근 글 스킨(`latest_skin/<이름>/main.html`)을 그대로 쓸 수 있습니다.
+템플릿의 약속어(`[subject]`, `[loop]..[/loop]`, `[notice_memo]`, `[img]` 등)는 `latest_skin/README.TXT` 에 있습니다.
+
+```php
+<?php require '/var/www/zb4/public/latest.php'; ?>
+<?php print_bbs('nzeo/sky_bbs', '자유게시판', 'free', 5, 30); ?>          // 목록형 / 공지형
+<?php print_gallery('default/default_gallery', '사진', 'photo', 10, 80, 80, 5); ?>
+<?php print_survey('default/default_survey', '설문', 'vote'); ?>
+```
+
+iframe 으로 넣을 때: `latest.php?skin=nzeo/sky_bbs&id=free&num=5&title=자유게시판` (`type=gallery` / `type=survey`)
+
+- 제목, 이름, 본문 등 글에서 온 값은 모두 이스케이프하거나 HTML 정화를 거칩니다. 템플릿과 PHP 에서 넘기는 제목은 HTML 그대로 씁니다.
+- 비밀글은 나오지 않고, 목록 권한이 없거나 비공개 그룹이면 아무것도 출력하지 않습니다.
+- 사진형은 1, 2번뿐 아니라 모든 첨부 중 첫 이미지를 씁니다. 이미지는 `skin.php/_latest/...` 로 제공합니다.
+- iframe 페이지는 인라인 스타일만 허용하고 스크립트는 막습니다 (Flash 도 동작하지 않음).
+- 설치 폴더 밖의 PHP 페이지에서 쓰면 `app/config.php` 에 `base_url`(예: `/zb4`)을 지정하세요.
+- 다른 사람이 만든 최근 글 스킨도 폴더째 `latest_skin/` 에 넣으면 됩니다. 스킨 저작권은 제작자에게 있으니 공개 저장소에 올릴 때는 주의하세요.
 
 ## 보안 관련 변경
 

@@ -46,6 +46,7 @@ require ZB_APP . '/lib/Html.php';
 require ZB_APP . '/lib/Upload.php';
 require ZB_APP . '/lib/View.php';
 require ZB_APP . '/lib/LegacySkin.php';
+require ZB_APP . '/lib/LatestSkin.php';
 
 error_reporting(E_ALL);
 ini_set('display_errors', cfg('debug') ? '1' : '0');
