@@ -247,6 +247,12 @@ final class LegacySkin
         // 파일이 바뀌면 주소도 바뀌게 해서 브라우저 캐시(1일)를 넘김
         $cssVer = (int) @filemtime(self::root() . '/' . $skin . '/style.css');
         echo '<link rel="stylesheet" href="' . e($dir) . '/style.css?v=' . $cssVer . "\" type=\"text/css\">\n";
+        // 스킨이 <head> 에 넣을 내용 (예: 휴대폰용 viewport). 스킨 파일이므로 그대로 출력
+        $head = self::root() . '/' . $skin . '/head.html';
+        if (is_file($head)) {
+            $h = (string) file_get_contents($head);
+            echo mb_check_encoding($h, 'UTF-8') ? $h : mb_convert_encoding($h, 'UTF-8', 'CP949'), "\n";
+        }
         if ($script !== '') {
             self::runScript($script, $vars, $skin);
         }

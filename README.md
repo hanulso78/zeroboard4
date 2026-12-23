@@ -22,10 +22,10 @@ app/           코드 (웹에서 접근 금지)
   views/       화면 템플릿
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
 latest_skin/   예전 최근 글 스킨 (제로보드 배포본의 default, nzeo, 웹에서 직접 접근 금지)
-skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic, tcltk_gallery 포함, 웹에서 직접 접근 금지)
+skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic, tcltk_gallery, modern_dark 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php, upgrade.php (CLI)
-tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), gallery_test.php (갤러리, 썸네일/EXIF), legacy_fixture.sql
+tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), gallery_test.php (갤러리, 썸네일/EXIF), skins_render_test.php (포함된 스킨 전체 화면), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
 docs/          README 스크린샷
 ```
@@ -130,6 +130,20 @@ tcltk_classic 과 같은 모양의 사진 게시판 스킨입니다.
 | 목록 | 보기 |
 |---|---|
 | ![갤러리 목록](docs/screenshots/tcltk_gallery_list.png) | ![갤러리 보기](docs/screenshots/tcltk_gallery_view.png) |
+
+### modern_dark 스킨
+
+요즘 웹 서비스 느낌의 다크 테마 스킨입니다. 둥근 카드, 옅은 구분선, 시스템 글꼴(Pretendard 가 있으면 사용)을 씁니다.
+
+- 글쓰기 버튼과 코멘트 등록은 강조 색(보라)으로, 공지/비밀/코멘트 수는 작은 배지로 표시합니다.
+- 휴대폰에서는 `head.html` 의 viewport 설정으로 화면 너비에 맞추고, 번호/추천/조회 칸을 숨깁니다.
+- 색은 `style.css` 맨 위의 CSS 변수(`--bg`, `--surface`, `--accent` 등)만 바꾸면 됩니다.
+
+| 목록 | 보기 | 휴대폰 |
+|---|---|---|
+| ![modern_dark 목록](docs/screenshots/modern_dark_list.jpg) | ![modern_dark 보기](docs/screenshots/modern_dark_view.jpg) | ![modern_dark 휴대폰](docs/screenshots/modern_dark_mobile.jpg) |
+
+**스킨의 `head.html`**: 스킨 폴더에 `head.html` 이 있으면 그 내용을 `<head>` 안에 그대로 넣습니다 (viewport, theme-color 등). 기존 스킨에는 없으므로 영향이 없습니다.
 
 ## 최근 글 스킨 (latest_skin)
 
