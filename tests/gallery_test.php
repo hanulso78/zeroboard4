@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * 갤러리 스킨(tcltk_gallery)과 썸네일/EXIF 테스트
+ * 갤러리 스킨(classic_gallery)과 썸네일/EXIF 테스트
  *
  *   php tests/gallery_test.php http://127.0.0.1:8088 admin '<관리자 비밀번호>'
  *
@@ -28,8 +28,8 @@ $a->get($P . 'login');
 $a->post($P . 'login', ['_csrf' => $a->csrf(), 'user_id' => $adminId, 'password' => $adminPw]);
 check($a->status === 303, '관리자 로그인');
 $a->get($P . 'admin_board&group_no=1');
-check(str_contains($a->body, 'tcltk_gallery'), '스킨 목록에 tcltk_gallery');
-$a->post($P . 'admin_board', ['_csrf' => $a->csrf(), 'name' => $bid, 'title' => '사진첩', 'skinname' => 'tcltk_gallery', 'group_no' => 1,
+check(str_contains($a->body, 'classic_gallery'), '스킨 목록에 classic_gallery');
+$a->post($P . 'admin_board', ['_csrf' => $a->csrf(), 'name' => $bid, 'title' => '사진첩', 'skinname' => 'classic_gallery', 'group_no' => 1,
     'memo_num' => 12, 'page_num' => 8, 'use_comment' => 1, 'use_pds' => 1, 'use_secret' => 1, 'use_html' => 1, 'max_upload_size' => 1048576,
     'max_files' => 3, 'grant_list' => 10, 'grant_view' => 10, 'grant_write' => 10, 'grant_reply' => 10, 'grant_comment' => 10,
     'grant_delete' => 1, 'grant_notice' => 1, 'grant_view_secret' => 1, 'grant_html' => 1, 'table_width' => 95]);

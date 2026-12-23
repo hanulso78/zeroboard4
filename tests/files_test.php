@@ -84,12 +84,12 @@ check($g->status === 404, '지운 3번째 파일 404');
 $g->get($P . "download&id=$bid&no=$no&f=4");
 check($g->body === 'FOUR2', '바꾼 4번째 파일');
 
-echo "[5] 개수 범위, tcltk_classic 스킨\n";
+echo "[5] 개수 범위, classic 스킨\n";
 $a->get($P . "admin_board&no=$bno");
-$a->post($P . "admin_board&no=$bno", ['_csrf' => $a->csrf(), 'no' => $bno, 'skinname' => 'tcltk_classic', 'max_files' => 99] + $common);
+$a->post($P . "admin_board&no=$bno", ['_csrf' => $a->csrf(), 'no' => $bno, 'skinname' => 'classic', 'max_files' => 99] + $common);
 $a->get($P . "admin_board&no=$bno");
 check(str_contains($a->body, 'name="max_files" min="1" max="20" value="20"'), '첨부 개수 최대 20');
-$a->post($P . "admin_board&no=$bno", ['_csrf' => $a->csrf(), 'no' => $bno, 'skinname' => 'tcltk_classic', 'max_files' => 4] + $common);
+$a->post($P . "admin_board&no=$bno", ['_csrf' => $a->csrf(), 'no' => $bno, 'skinname' => 'classic', 'max_files' => 4] + $common);
 $g->get($P . "write&id=$bid&mode=write");
 check(str_contains($g->body, 'name=file4') && !str_contains($g->body, 'name=file5'), '스킨 글쓰기 폼에 파일 칸 4개');
 $g->get($P . "view&id=$bid&no=$no");

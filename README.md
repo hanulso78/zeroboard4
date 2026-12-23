@@ -22,7 +22,7 @@ app/           코드 (웹에서 접근 금지)
   views/       화면 템플릿
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
 latest_skin/   예전 최근 글 스킨 (제로보드 배포본의 default, nzeo, 웹에서 직접 접근 금지)
-skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic, tcltk_gallery, modern_dark 포함, 웹에서 직접 접근 금지)
+skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, classic, classic_gallery, modern_dark 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php, upgrade.php (CLI)
 tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), gallery_test.php (갤러리, 썸네일/EXIF), skins_render_test.php (포함된 스킨 전체 화면), legacy_fixture.sql
@@ -49,12 +49,14 @@ docs/          README 스크린샷
 php bin/upgrade.php
 ```
 
+없는 핵심 테이블과 칸을 추가하고, 이름이 바뀐 스킨(`tcltk_classic` → `classic`, `tcltk_gallery` → `classic_gallery`)을 쓰는 게시판 설정을 새 이름으로 옮깁니다.
+
 ## 첨부 파일 개수
 
 관리자 → 게시판 설정 → **첨부 파일 개수**(1~20, 기본 2)로 게시판마다 정합니다.
 
 - 1, 2번 파일은 예전처럼 게시판 테이블(`file_name1/2`)에, 3번부터는 `board_file` 테이블에 저장합니다.
-  그래서 예전 데이터와 예전 스킨은 그대로 동작하고, 예전 스킨에서는 1, 2번만 보입니다 (기본 화면과 tcltk_classic 스킨은 모두 보임).
+  그래서 예전 데이터와 예전 스킨은 그대로 동작하고, 예전 스킨에서는 1, 2번만 보입니다 (기본 화면과 classic 스킨은 모두 보임).
 - 3번 이후 파일의 허용 확장자는 "파일 #2 이후 허용 확장자" 설정을 따릅니다.
 - 최대 크기는 파일 하나 기준입니다. 여러 파일을 한 번에 올리므로 PHP 의 `post_max_size` 가
   (첨부 개수 × 최대 크기)보다 커야 하고, `max_file_uploads`(기본 20)보다 많이 둘 수 없습니다.
@@ -100,7 +102,7 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 |---|---|
 | ![nzeo 목록](docs/screenshots/nzeo_list.png) | ![nzeo 보기](docs/screenshots/nzeo_view.png) |
 
-### tcltk_classic 스킨
+### classic 스킨
 
 [tcltk.co.kr](https://tcltk.co.kr/) 의 classic 테마(2005년 무렵 회색 테마)와 같은 모양으로 만든 스킨입니다.
 모서리와 그림자 없이 볼록/오목 테두리를 쓰고, 색은 사이트와 같은 변수 이름을 씁니다.
@@ -109,15 +111,15 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 
 | 목록 (Navy, 기본) | 목록 (Sepia) |
 |---|---|
-| ![목록](docs/screenshots/tcltk_classic_list.png) | ![Sepia](docs/screenshots/tcltk_classic_sepia.png) |
+| ![목록](docs/screenshots/classic_list.png) | ![Sepia](docs/screenshots/classic_sepia.png) |
 
 이미지 첨부 글 보기와 코멘트:
 
-![보기](docs/screenshots/tcltk_classic_view.png)
+![보기](docs/screenshots/classic_view.png)
 
-### tcltk_gallery 스킨 (사진첩)
+### classic_gallery 스킨 (사진첩)
 
-tcltk_classic 과 같은 모양의 사진 게시판 스킨입니다.
+classic 스킨과 같은 모양의 사진 게시판 스킨입니다.
 
 - 목록은 썸네일 격자로 보여 주고, 사진이 여러 장이면 장수를 표시합니다.
 - 보기에서는 큰 사진과 썸네일 줄을 보여 주고, 썸네일을 누르면 사진과 사진 정보(EXIF)가 바뀝니다. 큰 사진을 누르면 원본이 열립니다.
@@ -129,7 +131,7 @@ tcltk_classic 과 같은 모양의 사진 게시판 스킨입니다.
 
 | 목록 | 보기 |
 |---|---|
-| ![갤러리 목록](docs/screenshots/tcltk_gallery_list.png) | ![갤러리 보기](docs/screenshots/tcltk_gallery_view.png) |
+| ![갤러리 목록](docs/screenshots/classic_gallery_list.png) | ![갤러리 보기](docs/screenshots/classic_gallery_view.png) |
 
 ### modern_dark 스킨
 
