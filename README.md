@@ -1,0 +1,91 @@
+# Zeroboard 4 (modern)
+
+Zeroboard 4.1 pl10 을 PHP 8.2+ / MariaDB 10.3+ (MySQL 5.7+) 에서 돌아가도록 다시 작성한 버전입니다.
+모든 파일은 UTF-8 이고, DB 는 utf8mb4 입니다. 테이블 구조(`zetyx_*`)는 기존과 같아서 기존 데이터를 옮길 수 있습니다.
+
+> 라이선스: 원본 Zeroboard 라이선스(`license.txt`)를 따릅니다. 개인적인 수정 사용은 허용되지만
+> **수정한 프로그램의 재배포는 금지**되어 있고, 저작권 표시(화면 하단 Copyright / Zeroboard 링크)는 지우면 안 됩니다.
+
+## 구성
+
+```
+public/        웹 문서 루트 (여기만 공개)
+  index.php    모든 기능의 진입점 (index.php?act=list&id=free ...)
+  zboard.php, view.php ...  예전 주소 → 새 주소로 301 이동
+  latest.php   다른 페이지에 최근 글 넣기
+app/           코드 (웹에서 접근 금지)
+  config.php   설정 (설치 시 생성) / config.default.php 기본값
+  lib/         DB, 인증, HTML 정화, 업로드 등
+  actions/     게시판, 회원, 관리자 기능
+  views/       화면 템플릿
+storage/       업로드 파일, 로그 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
+bin/           install.php, migrate.php (CLI)
+tests/         smoke_test.php (HTTP 기능/보안 테스트), legacy_fixture.sql
+deploy/        almalinux8-setup.sh (서버 준비 스크립트)
+```
+
+## 설치
+
+1. 웹 서버 문서 루트(또는 Alias)를 `public/` 으로 지정합니다. `app/`, `storage/`, `bin/` 은 공개하면 안 됩니다.
+2. `storage/` 를 웹 서버 사용자가 쓸 수 있게 합니다.
+3. 설치:
+   ```
+   php bin/install.php --dsn="mysql:host=localhost;dbname=zb4;charset=utf8mb4" --db-user=zb4 --db-pass=... \
+       --admin-id=admin --admin-name=관리자 --site-name="내 게시판"
+   ```
+   (관리자 비밀번호는 입력 프롬프트, `--admin-pass`, 또는 환경변수 `ZB_ADMIN_PASS`)
+
+## 기존 제로보드에서 옮기기
+
+```
+php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-user=... --legacy-pass=... \
+    --legacy-dir=/var/www/old/bbs
+```
+
+- 새 설정(app/config.php)의 DB 는 비어 있어야 합니다 (설치 대신 마이그레이션을 실행).
+- EUC-KR/CP949 데이터를 UTF-8 로 변환합니다. (EUC-KR 컬럼, latin1 컬럼에 EUC-KR 이 들어간 경우 모두 처리.
+  원래 UTF-8 이었다면 `--source-encoding=utf8`)
+- 예전 방식으로 저장된 `\'`, `&lt;`, 코멘트의 자동링크 HTML 등을 원문으로 되돌립니다.
+- 비밀번호(MySQL `PASSWORD()` / `OLD_PASSWORD()`)는 그대로 옮기고, 로그인하면 bcrypt 로 바뀝니다.
+- 주민등록번호는 옮기지 않습니다.
+- `--legacy-dir` 의 `data/` 에서 첨부파일을 `storage/uploads/` 로 복사합니다 (EUC-KR 파일 이름도 처리).
+- 같은 아이디(대소문자만 다른 경우 포함)가 여러 개면 처음 것만 옮기고 경고를 출력합니다.
+
+## 보안 관련 변경
+
+| 원본 문제 | 바뀐 점 |
+|---|---|
+| `extract($_POST)`, register_globals 흉내 → 변수 덮어쓰기 | 요청 값은 `g_str()/p_str()` 등으로만 읽음 |
+| 쿼리에 값을 그대로 넣음 (SQL 인젝션) | 모든 쿼리 PDO prepared statement, 테이블 이름·정렬 컬럼은 허용 목록 검사 |
+| 제목/이름/본문 출력 시 XSS | 출력은 모두 이스케이프, HTML 글은 허용 목록 기반 정화(DOM) 후 출력 |
+| Referer 검사뿐인 CSRF 방어 | 모든 POST 에 CSRF 토큰 + Origin 검사, 로그아웃/추천도 POST |
+| MySQL `PASSWORD()` 해시 | `password_hash()` (bcrypt), 예전 해시는 로그인 시 자동 교체 |
+| 자동 로그인 쿠키 = md5(회원번호+시간) | 무작위 selector/validator, DB 에는 해시만 저장, 사용 때마다 교체 |
+| 로그인 후 세션 ID 유지(세션 고정) | 로그인/로그아웃 시 `session_regenerate_id` |
+| 무차별 대입 방어 없음 | 로그인·글 비밀번호 확인 실패 횟수 제한 (IP 기준) |
+| 업로드 파일이 `data/` 아래에 원래 이름으로 저장되어 실행 가능 | 웹 루트 밖에 무작위 이름으로 저장, `download` 액션으로만 제공, 위험 확장자/이중 확장자 차단 |
+| `download.php` 가 파일 경로로 리다이렉트 | 권한 확인 후 직접 전송, `Content-Disposition`, `nosniff`, CSP sandbox |
+| 로그인 후 `s_url` 로 아무 곳에나 이동 (오픈 리다이렉트) | 같은 사이트 경로만 허용 |
+| 비밀글: 같은 글타래에 아무 글이나 비밀번호가 맞으면 열람 | 해당 글 또는 원글의 비밀번호만 인정, 읽을 수 없는 비밀글에는 답글 불가 |
+| 코멘트 삭제 시 다른 글의 코멘트 번호로 조작 가능 | 코멘트-글 번호 일치 확인 |
+| `header_url` 로 임의 파일 include | 제거 (상단/하단 HTML 은 정화 후 출력) |
+| 오류 시 MySQL 오류 메시지 노출 | 일반 메시지만 표시, 상세는 `storage/logs` 에 기록 |
+| 보안 헤더 없음 | CSP, X-Frame-Options, nosniff, Referrer-Policy, HttpOnly/SameSite 쿠키 |
+| 주민등록번호 수집 | 제거 |
+
+## 기존 기능 대비
+
+- 유지: 그룹/게시판/회원 관리, 권한(레벨 1~10), 카테고리, 공지, 답글(들여쓰기 순서 동일), 비밀글,
+  코멘트, 첨부 2개, 링크 2개, 추천, 조회수, 검색/정렬, 금지어, IP 차단, 쪽지, 게시판 관리자, 최근 글
+- 제거/대체: 스킨 시스템(기본 화면 하나), 우편번호 검색, 이미지 박스, 아이디/비밀번호 찾기(주민번호 기반),
+  DB 백업/제거/세션 정리/게시물 추적/단체 메일(관리 도구는 mysqldump 등 서버 도구 사용), 현재 접속자 수
+- 예전 주소 `zboard.php?id=..&no=..`, `view.php`, `write.php` 등은 새 주소로 자동 이동
+
+## 테스트
+
+```
+php -S 127.0.0.1:8088 -t public          # 개발용
+php tests/smoke_test.php http://127.0.0.1:8088 admin 관리자비밀번호
+```
+테스트 데이터를 남기므로 **테스트 DB 에서만** 실행하세요. 테스트 중에는 `app/config.php` 에 `'post_interval' => 0` 을 두면
+연속 글쓰기 제한에 걸리지 않습니다.

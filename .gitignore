@@ -1,0 +1,6 @@
+app/config.php
+storage/*
+!storage/.gitignore
+!storage/.htaccess
+*.log
+.DS_Store
