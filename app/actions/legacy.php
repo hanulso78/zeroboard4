@@ -198,6 +198,7 @@ function legacy_row(array $b, array $s, array $d, array &$v, bool $view, int $lo
     $v['vote'] = (int) $d['vote'];
     $v['comment_num'] = (int) $d['total_comment'] ? '[' . (int) $d['total_comment'] . ']' : '';
 
+    $v['zb_view_url'] = can($b, 'view') ? e(burl('view', $b, $s, ['no' => $no])) : '';   // 새 스킨용 글 주소
     if (can($b, 'view')) {
         $title = '';
         if ((string) $setup['use_status'] === '1' && (string) $d['is_secret'] !== '1' && isset($d['memo'])) {
@@ -241,19 +242,32 @@ function legacy_row(array $b, array $s, array $d, array &$v, bool $view, int $lo
 
     // 새 스킨용: 3번째 이후까지 모든 첨부 [번호 => [link, inline, name, size, count, image]] (값은 모두 이스케이프됨)
     // 예전 스킨은 file_name1/2 등만 쓰므로 3번째 이후는 보이지 않음
+    // 갤러리 스킨용: thumb(240px), medium(1024px) 썸네일 주소, exif [항목 => 값]
+    // 목록에서는 zb_thumb(첫 이미지 썸네일 주소, 없으면 '')와 zb_image_count
     $v['zb_files'] = [];
-    if ($view) {
-        foreach (post_files($b, $d) as $i => $pf) {
-            $abs = Upload::absPath($pf['path']);
-            $v['zb_files'][$i] = [
-                'link' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i])),
-                'inline' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'inline' => 1])),
-                'name' => e($pf['name']),
-                'size' => fmt_size($abs ? (int) filesize($abs) : 0),
-                'count' => $pf['download'],
-                'image' => $abs !== null && Upload::imageMime($pf['name'], $abs) !== null,
-            ];
+    $v['zb_thumb'] = '';
+    $v['zb_image_count'] = 0;
+    $canSee = can($b, 'view') && ((string) $d['is_secret'] !== '1' || secret_ok($b, $d));
+    foreach (($view || $canSee) ? post_files($b, $d) : [] as $i => $pf) {
+        $abs = Upload::absPath($pf['path']);
+        $isImg = $abs !== null && Upload::imageMime($pf['name'], $abs) !== null;
+        $thumb = $isImg ? e(url('thumb', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'w' => 240])) : '';
+        if ($isImg) {
+            $v['zb_image_count']++;
+            if ($v['zb_thumb'] === '') $v['zb_thumb'] = $thumb;
         }
+        if (!$view) continue;
+        $v['zb_files'][$i] = [
+            'link' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i])),
+            'inline' => e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'inline' => 1])),
+            'name' => e($pf['name']),
+            'size' => fmt_size($abs ? (int) filesize($abs) : 0),
+            'count' => $pf['download'],
+            'image' => $isImg,
+            'thumb' => $thumb,
+            'medium' => $isImg ? e(url('thumb', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'w' => 1024])) : '',
+            'exif' => $isImg ? array_map('e', Upload::exif($abs)) : [],
+        ];
     }
 
     $cat = (int) $d['category'];

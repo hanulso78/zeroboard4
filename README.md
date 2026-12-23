@@ -22,10 +22,10 @@ app/           코드 (웹에서 접근 금지)
   views/       화면 템플릿
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
 latest_skin/   예전 최근 글 스킨 (제로보드 배포본의 default, nzeo, 웹에서 직접 접근 금지)
-skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic 포함, 웹에서 직접 접근 금지)
+skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic, tcltk_gallery 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php, upgrade.php (CLI)
-tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), legacy_fixture.sql
+tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), files_test.php (첨부 개수), latest_test.php (최근 글 스킨), gallery_test.php (갤러리, 썸네일/EXIF), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
 docs/          README 스크린샷
 ```
@@ -114,6 +114,22 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 이미지 첨부 글 보기와 코멘트:
 
 ![보기](docs/screenshots/tcltk_classic_view.png)
+
+### tcltk_gallery 스킨 (사진첩)
+
+tcltk_classic 과 같은 모양의 사진 게시판 스킨입니다.
+
+- 목록은 썸네일 격자로 보여 주고, 사진이 여러 장이면 장수를 표시합니다.
+- 보기에서는 큰 사진과 썸네일 줄을 보여 주고, 썸네일을 누르면 사진과 사진 정보(EXIF)가 바뀝니다. 큰 사진을 누르면 원본이 열립니다.
+- 사진 정보: 크기, 카메라, 렌즈, 촬영 일시, 노출, 조리개, ISO, 초점 거리. **위치(GPS) 정보는 보여 주지 않습니다.**
+- 썸네일(`index.php?act=thumb`, 240px / 1024px)은 처음 요청할 때 GD 로 만들어 `storage/thumbs/` 에 저장합니다.
+  PHP 에 GD 가 없으면 원본을 그대로 보냅니다 (동작은 하지만 목록이 무거워짐). EXIF 는 PHP 의 exif 확장이 필요합니다.
+- 첨부 개수 설정(최대 20)을 그대로 쓰므로, 사진 게시판은 개수를 넉넉히 두세요.
+- 비밀글의 사진은 목록에 나오지 않고, 썸네일 주소도 비밀글 권한을 확인합니다.
+
+| 목록 | 보기 |
+|---|---|
+| ![갤러리 목록](docs/screenshots/tcltk_gallery_list.png) | ![갤러리 보기](docs/screenshots/tcltk_gallery_view.png) |
 
 ## 최근 글 스킨 (latest_skin)
 

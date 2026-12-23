@@ -120,6 +120,144 @@ final class Upload
         if ($p !== null) {
             @unlink($p);
         }
+        // 이 파일로 만든 썸네일도 함께 삭제
+        if ((string) $stored !== '' && preg_match('#^u/([A-Za-z0-9_]{1,40})/#', (string) $stored, $m)) {
+            foreach (self::THUMB_SIZES as $w) {
+                @unlink(self::thumbPath($m[1], (string) $stored, $w));
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------
+     * 썸네일 / EXIF (갤러리 스킨용)
+     * ------------------------------------------------------------------ */
+
+    /** 만들 수 있는 썸네일 폭 (임의 크기를 막아 서버 부담을 제한) */
+    public const THUMB_SIZES = [240, 1024];
+
+    public static function thumbPath(string $boardId, string $stored, int $w): string
+    {
+        return self::dir() . '/thumbs/' . $boardId . '/' . sha1($stored) . '_' . $w . '.jpg';
+    }
+
+    /**
+     * 폭 $w 의 JPEG 썸네일 경로. 만들 수 없으면(GD 없음, 원본이 작음, 너무 큼) null → 원본을 쓰면 됨
+     * 만든 썸네일은 storage/thumbs/<게시판>/ 에 저장해 두고 다시 씀
+     */
+    public static function thumb(string $boardId, string $stored, string $abs, int $w): ?string
+    {
+        if (!in_array($w, self::THUMB_SIZES, true) || !valid_board_id($boardId) || !function_exists('imagecreatetruecolor')) {
+            return null;
+        }
+        $t = self::thumbPath($boardId, $stored, $w);
+        if (is_file($t) && filemtime($t) >= filemtime($abs)) {
+            return $t;
+        }
+        $info = @getimagesize($abs);
+        if (!$info || $info[0] <= 0 || $info[1] <= 0 || $info[0] * $info[1] > 40000000) {
+            return null;   // 4천만 화소 이상은 메모리 보호를 위해 만들지 않음
+        }
+        [$sw, $sh] = $info;
+        $orient = self::orientation($abs, (int) $info[2]);
+        $long = in_array($orient, [5, 6, 7, 8], true) ? $sh : $sw;   // 돌린 뒤의 폭
+        if ($long <= $w && $orient <= 1) {
+            return null;
+        }
+        $src = match ((int) $info[2]) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($abs),
+            IMAGETYPE_PNG => @imagecreatefrompng($abs),
+            IMAGETYPE_GIF => @imagecreatefromgif($abs),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($abs) : false,
+            default => false,
+        };
+        if (!$src) {
+            return null;
+        }
+        $rot = in_array($orient, [5, 6, 7, 8], true);
+        $tw = min($w, $long);
+        $scale = $tw / ($rot ? $sh : $sw);
+        $dw = max(1, (int) round($sw * $scale));
+        $dh = max(1, (int) round($sh * $scale));
+        $dst = imagecreatetruecolor($dw, $dh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));   // 투명 배경은 흰색
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $dw, $dh, $sw, $sh);
+        imagedestroy($src);
+        $angle = match ($orient) { 3, 4 => 180, 5, 6 => 270, 7, 8 => 90, default => 0 };
+        if ($angle) {
+            $r = imagerotate($dst, $angle, 0);
+            if ($r) {
+                imagedestroy($dst);
+                $dst = $r;
+            }
+        }
+        $dir = dirname($t);
+        if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
+            imagedestroy($dst);
+            return null;
+        }
+        $tmp = $t . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $ok = imagejpeg($dst, $tmp, 85);
+        imagedestroy($dst);
+        if (!$ok || !@rename($tmp, $t)) {
+            @unlink($tmp);
+            return null;
+        }
+        @chmod($t, 0660);
+        return $t;
+    }
+
+    private static function orientation(string $abs, int $type): int
+    {
+        if ($type !== IMAGETYPE_JPEG || !function_exists('exif_read_data')) {
+            return 1;
+        }
+        $e = @exif_read_data($abs, 'IFD0');
+        return is_array($e) ? (int) ($e['Orientation'] ?? 1) : 1;
+    }
+
+    /**
+     * 사진 정보 (JPEG EXIF). [항목 => 값] 원문 문자열 (출력할 때 이스케이프 필요)
+     * 위치(GPS) 정보는 개인정보라 보여 주지 않음
+     */
+    public static function exif(string $abs): array
+    {
+        $out = [];
+        $info = @getimagesize($abs);
+        if ($info) {
+            $out['크기'] = $info[0] . ' × ' . $info[1];
+        }
+        if (!$info || (int) $info[2] !== IMAGETYPE_JPEG || !function_exists('exif_read_data')) {
+            return $out;
+        }
+        $e = @exif_read_data($abs);
+        if (!is_array($e)) {
+            return $out;
+        }
+        $num = static function ($v): ?float {
+            if (is_string($v) && preg_match('#^(\d+)/(\d+)$#', $v, $m)) {
+                return (int) $m[2] ? (int) $m[1] / (int) $m[2] : null;
+            }
+            return is_numeric($v) ? (float) $v : null;
+        };
+        $str = static fn($v) => is_string($v) ? trim(preg_replace('/[\x00-\x1f\x7f]/', '', $v) ?? '') : '';
+        $make = $str($e['Make'] ?? '');
+        $model = $str($e['Model'] ?? '');
+        $cam = ($make !== '' && !str_starts_with(strtolower($model), strtolower($make))) ? "$make $model" : $model;
+        if (trim($cam) !== '') $out['카메라'] = mb_substr(trim($cam), 0, 80);
+        $lens = $str($e['UndefinedTag:0xA434'] ?? ($e['LensModel'] ?? ''));
+        if ($lens !== '') $out['렌즈'] = mb_substr($lens, 0, 80);
+        $dt = $str($e['DateTimeOriginal'] ?? ($e['DateTime'] ?? ''));
+        if (preg_match('/^(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2})/', $dt, $m)) $out['촬영 일시'] = "$m[1]-$m[2]-$m[3] $m[4]";
+        $x = $num($e['ExposureTime'] ?? null);
+        if ($x) $out['노출'] = $x < 1 ? '1/' . round(1 / $x) . '초' : round($x, 1) . '초';
+        $f = $num($e['FNumber'] ?? null);
+        if ($f) $out['조리개'] = 'f/' . round($f, 1);
+        $iso = $e['ISOSpeedRatings'] ?? ($e['PhotographicSensitivity'] ?? null);
+        if (is_array($iso)) $iso = reset($iso);
+        if (is_numeric($iso)) $out['ISO'] = (string) (int) $iso;
+        $fl = $num($e['FocalLength'] ?? null);
+        if ($fl) $out['초점 거리'] = round($fl) . 'mm';
+        return $out;
     }
 
     /** 게시판 삭제 시 업로드 디렉터리(storage/uploads/u/<id>) 통째로 삭제 */
@@ -141,6 +279,12 @@ final class Upload
             $f->isDir() && !$f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
         }
         @rmdir($dir);
+        // 썸네일 폴더도 삭제
+        $tdir = self::dir() . '/thumbs/' . $boardId;
+        foreach ((array) glob($tdir . '/*') as $f) {
+            @unlink((string) $f);
+        }
+        @rmdir($tdir);
     }
 
     /** 이미지라면 MIME 타입, 아니면 null (확장자 + 실제 내용 모두 확인) */

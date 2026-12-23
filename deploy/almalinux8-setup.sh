@@ -3,7 +3,7 @@
 #   sudo bash almalinux8-setup.sh
 #
 # 하는 일
-#  1. PHP 8.2 (dnf module) + php-fpm, mysqlnd, mbstring, xml 설치
+#  1. PHP 8.2 (dnf module) + php-fpm, mysqlnd, mbstring, xml, gd(썸네일) 설치
 #  2. MariaDB 켜기, DB/계정 만들기 (비밀번호는 무작위, ~/zb4/db.env 에 저장)
 #  3. /var/www/zb4 준비 (storage 는 apache 쓰기 가능 + SELinux 컨텍스트)
 #  4. Apache 에 /zb4 경로 추가 (/etc/httpd/conf.d/zb4.conf - 기존 설정은 건드리지 않음)
@@ -20,7 +20,7 @@ if [ "$(id -u)" -ne 0 ]; then echo "sudo 로 실행하세요"; exit 1; fi
 echo "[1/5] PHP 8.2 설치"
 dnf -y module reset php
 dnf -y module enable php:8.2
-dnf -y install php php-fpm php-cli php-mysqlnd php-pdo php-mbstring php-xml
+dnf -y install php php-fpm php-cli php-mysqlnd php-pdo php-mbstring php-xml php-gd
 
 cat > /etc/php.d/99-zb4.ini <<'EOF'
 expose_php = Off

@@ -913,6 +913,28 @@ function save_extra_files(array $b, int $postNo, array $newFiles, bool $modify):
     }
 }
 
+/** 이미지 첨부 썸네일 (갤러리 스킨용). w 는 Upload::THUMB_SIZES 중 하나. 만들 수 없으면 원본을 보냄 */
+function act_thumb(): void
+{
+    $b = board_ctx(g_str('id'));
+    need($b, 'view');
+    $d = get_post($b, g_int('no'));
+    $pf = $d ? (post_files($b, $d)[g_int('f', 1)] ?? null) : null;
+    if (!$pf) abort(404, '파일이 없습니다.');
+    if (!secret_ok($b, $d)) abort(403, '권한이 없습니다.');
+    $abs = Upload::absPath($pf['path']);
+    $mime = $abs ? Upload::imageMime($pf['name'], $abs) : null;
+    if ($mime === null) abort(404, '이미지가 아닙니다.');
+    $w = g_int('w', 240);
+    $w = in_array($w, Upload::THUMB_SIZES, true) ? $w : Upload::THUMB_SIZES[0];
+    session_write_close();
+    $t = Upload::thumb($b['id'], $pf['path'], $abs, $w);
+    if ($t === null) {
+        Upload::send($abs, $pf['name'], $mime);
+    }
+    Upload::send($t, pathinfo($pf['name'], PATHINFO_FILENAME) . '.jpg', 'image/jpeg');
+}
+
 function act_download(): void
 {
     $b = board_ctx(g_str('id'));
