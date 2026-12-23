@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /*
- * 갤러리 스킨(classic_gallery)과 썸네일/EXIF 테스트
+ * 갤러리 스킨(classic_gallery, default_gallery, modern_dark_gallery)과 썸네일/EXIF 테스트
  *
- *   php tests/gallery_test.php http://127.0.0.1:8088 admin '<관리자 비밀번호>'
+ *   php tests/gallery_test.php http://127.0.0.1:8088 admin '<관리자 비밀번호>' [스킨 이름]
  *
  * 테스트용 게시판을 만들고 마지막에 지웁니다. 테스트 DB 에서만 실행하세요.
  * (연속 글쓰기 제한 때문에 app/config.php 에 'post_interval' => 0 을 두고 실행)
@@ -14,6 +14,7 @@ declare(strict_types=1);
 $base = rtrim($argv[1] ?? 'http://127.0.0.1:8088', '/');
 $adminId = $argv[2] ?? 'admin';
 $adminPw = $argv[3] ?? '';
+$skin = $argv[4] ?? 'classic_gallery';   // 다른 갤러리 스킨은 네 번째 인자로
 
 require __DIR__ . '/client.php';
 
@@ -28,8 +29,8 @@ $a->get($P . 'login');
 $a->post($P . 'login', ['_csrf' => $a->csrf(), 'user_id' => $adminId, 'password' => $adminPw]);
 check($a->status === 303, '관리자 로그인');
 $a->get($P . 'admin_board&group_no=1');
-check(str_contains($a->body, 'classic_gallery'), '스킨 목록에 classic_gallery');
-$a->post($P . 'admin_board', ['_csrf' => $a->csrf(), 'name' => $bid, 'title' => '사진첩', 'skinname' => 'classic_gallery', 'group_no' => 1,
+check(str_contains($a->body, $skin), "스킨 목록에 $skin");
+$a->post($P . 'admin_board', ['_csrf' => $a->csrf(), 'name' => $bid, 'title' => '사진첩', 'skinname' => $skin, 'group_no' => 1,
     'memo_num' => 12, 'page_num' => 8, 'use_comment' => 1, 'use_pds' => 1, 'use_secret' => 1, 'use_html' => 1, 'max_upload_size' => 1048576,
     'max_files' => 3, 'grant_list' => 10, 'grant_view' => 10, 'grant_write' => 10, 'grant_reply' => 10, 'grant_comment' => 10,
     'grant_delete' => 1, 'grant_notice' => 1, 'grant_view_secret' => 1, 'grant_html' => 1, 'table_width' => 95]);

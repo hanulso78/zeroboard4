@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * 포함된 스킨 전체 렌더링 테스트 (classic, classic_gallery, modern_dark, nzeo_ver4_bbs)
+ * 포함된 스킨 전체 렌더링 테스트 (classic, classic_gallery, modern_dark, default_gallery, modern_dark_gallery, nzeo_ver4_bbs)
  *
  *   php tests/skins_render_test.php http://127.0.0.1:8088 admin '<관리자 비밀번호>'
  *
@@ -17,7 +17,8 @@ $adminPw = $argv[3] ?? '';
 require __DIR__ . '/client.php';
 
 $P = '/index.php?act=';
-$skins = ['classic', 'classic_gallery', 'modern_dark', 'nzeo_ver4_bbs'];
+$skins = ['classic', 'classic_gallery', 'modern_dark', 'default_gallery', 'modern_dark_gallery', 'nzeo_ver4_bbs'];
+$withHead = ['modern_dark', 'default_gallery', 'modern_dark_gallery'];   // head.html 이 있는 스킨
 $bad = ['Fatal error', 'Warning:', 'Parse error', 'Uncaught', 'Notice:', 'Deprecated:'];
 $clean = static fn(string $b): bool => !array_filter($bad, static fn($x) => str_contains($b, $x));
 $xss = '<script>alert(1)</script>';
@@ -66,7 +67,7 @@ foreach ($skins as $skin) {
     $g->get($P . "delete&id=$bid&no=$rno");
     check($g->status === 200 && $clean($g->body) && str_contains($g->body, 'password'), '삭제 확인 화면');
     $g->get($P . "list&id=$bid");
-    if ($skin === 'modern_dark') {
+    if (in_array($skin, $withHead, true)) {
         check(str_contains($g->body, 'name="viewport"'), 'head.html 의 viewport');
     } else {
         check(!str_contains($g->body, 'name="viewport"'), 'head.html 없는 스킨은 viewport 없음');
