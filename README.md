@@ -21,11 +21,12 @@ app/           코드 (웹에서 접근 금지)
   actions/     게시판, 회원, 관리자 기능
   views/       화면 템플릿
   legacy/      기존 스킨용 예전 스크립트(script_list/write) 와 include 대체 파일
-skin/         기존 제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote 포함, 웹에서 직접 접근 금지)
+skin/          제로보드 4 스킨 (nzeo_ver4_bbs, zero_vote, tcltk_classic 포함, 웹에서 직접 접근 금지)
 storage/       업로드 파일, 로그, 변환된 스킨 (웹에서 접근 금지, 웹 서버가 쓸 수 있어야 함)
 bin/           install.php, migrate.php (CLI)
 tests/         smoke_test.php (HTTP 기능/보안 테스트), skin_test.php (기존 스킨 호환), legacy_fixture.sql
 deploy/        almalinux8-setup.sh (서버 준비 스크립트)
+docs/          README 스크린샷
 ```
 
 ## 설치
@@ -71,6 +72,21 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 - **스킨 파일은 PHP 코드로 실행됩니다.** 믿을 수 있는 스킨만 넣으세요.
 - 지원하지 않는 것: 미리보기, 그림창고(image_box), 선택 글 모아보기/이동/복사(삭제만 지원), 폼메일 레이어, 쪽지 알림 소리(Flash).
   DB 를 직접 조회하거나 제로보드 내부 파일을 include 하는 스킨은 그 부분이 동작하지 않습니다.
+
+### tcltk_classic 스킨
+
+[tcltk.co.kr](https://tcltk.co.kr/) 의 classic 테마(2005년 무렵 회색 테마)와 같은 모양으로 만든 스킨입니다.
+모서리와 그림자 없이 볼록/오목 테두리를 쓰고, 색은 사이트와 같은 변수 이름을 씁니다.
+목록 아래 색 선택에서 14가지(Navy, Gray, Green, Brown, Wine, Teal, Purple, Blue, Olive, Black, Midnight, Light, Sepia, Sky) 중 고를 수 있고,
+사이트와 같은 쿠키(`tcltk_color`)에 저장되어 사이트에서 고른 색이 게시판에도 이어집니다.
+
+| 목록 (Navy, 기본) | 목록 (Sepia) |
+|---|---|
+| ![목록](docs/screenshots/tcltk_classic_list.png) | ![Sepia](docs/screenshots/tcltk_classic_sepia.png) |
+
+이미지 첨부 글 보기와 코멘트:
+
+![보기](docs/screenshots/tcltk_classic_view.png)
 
 ## 보안 관련 변경
 
