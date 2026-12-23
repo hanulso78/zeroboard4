@@ -231,7 +231,8 @@ function legacy_row(array $b, array $s, array $d, array &$v, bool $view, int $lo
                 $v['a_file_link' . $i] = lk(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i]));
                 if ($abs && Upload::imageMime($fn, $abs) !== null) {
                     $v['upload_image' . $i] = '<img src="' . e(url('download', ['id' => $b['id'], 'no' => $no, 'f' => $i, 'inline' => 1]))
-                        . '" border=0 name=zb_target_resize><br>';
+                        // 원래 제로보드는 zb_target_resize 스크립트로 게시판 폭보다 큰 그림을 줄였음: CSS 로 같은 효과
+                        . '" border=0 name=zb_target_resize style="max-width:100%;height:auto"><br>';
                 }
             } else {
                 $v['file_size' . $i] = 0;

@@ -100,7 +100,7 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 
 | 목록 | 이미지 첨부 글 보기 |
 |---|---|
-| ![nzeo 목록](docs/screenshots/nzeo_list.png) | ![nzeo 보기](docs/screenshots/nzeo_view.png) |
+| ![nzeo 목록](docs/screenshots/nzeo_list.jpg) | ![nzeo 보기](docs/screenshots/nzeo_view.jpg) |
 
 ### classic_board 스킨
 
@@ -115,7 +115,7 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 
 이미지 첨부 글 보기와 코멘트:
 
-![보기](docs/screenshots/classic_board_view.png)
+![보기](docs/screenshots/classic_board_view.jpg)
 
 ### classic_gallery 스킨 (사진첩)
 
@@ -159,7 +159,7 @@ classic_gallery 와 기능이 같은 사진 게시판 스킨을 두 가지 모�
 | default_gallery | ![default_gallery 목록](docs/screenshots/default_gallery_list.png) | ![default_gallery 보기](docs/screenshots/default_gallery_view.jpg) |
 | modern_dark_gallery | ![modern_dark_gallery 목록](docs/screenshots/modern_dark_gallery_list.png) | ![modern_dark_gallery 보기](docs/screenshots/modern_dark_gallery_view.jpg) |
 
-갤러리 스크린샷의 사진은 Wikimedia Commons 의 CC0(퍼블릭 도메인) 사진입니다: [Clouds mirrored in a mountain lake](https://commons.wikimedia.org/wiki/File:Clouds_mirrored_in_a_mountain_lake_(Unsplash).jpg) (Ales Krivec), [Overgrown forest path](https://commons.wikimedia.org/wiki/File:Overgrown_forest_path_(Unsplash).jpg) (Kirill Nechmonya), [Snowy mountains in autumn](https://commons.wikimedia.org/wiki/File:Snowy_mountains_in_autumn_(Unsplash).jpg) (Casey Fyfe), [Sunset, Lone Ranch Beach, Oregon](https://commons.wikimedia.org/wiki/File:Sunset,_Lone_Ranch_Beach,_Oregon.jpg) (Bonnie Moreland), [Autumn forest on a slope](https://commons.wikimedia.org/wiki/File:Autumn_forest_on_a_slope_(Unsplash).jpg) (Anthony Gotter), [Peaceful waterfall](https://commons.wikimedia.org/wiki/File:Peaceful_waterfall_(Unsplash).jpg) (Jeffrey Workman).
+스크린샷의 사진은 모두 Wikimedia Commons 의 CC0(퍼블릭 도메인) 사진입니다: [Clouds mirrored in a mountain lake](https://commons.wikimedia.org/wiki/File:Clouds_mirrored_in_a_mountain_lake_(Unsplash).jpg) (Ales Krivec), [Overgrown forest path](https://commons.wikimedia.org/wiki/File:Overgrown_forest_path_(Unsplash).jpg) (Kirill Nechmonya), [Snowy mountains in autumn](https://commons.wikimedia.org/wiki/File:Snowy_mountains_in_autumn_(Unsplash).jpg) (Casey Fyfe), [Sunset, Lone Ranch Beach, Oregon](https://commons.wikimedia.org/wiki/File:Sunset,_Lone_Ranch_Beach,_Oregon.jpg) (Bonnie Moreland), [Autumn forest on a slope](https://commons.wikimedia.org/wiki/File:Autumn_forest_on_a_slope_(Unsplash).jpg) (Anthony Gotter), [Peaceful waterfall](https://commons.wikimedia.org/wiki/File:Peaceful_waterfall_(Unsplash).jpg) (Jeffrey Workman).
 
 ## 최근 글 스킨 (latest_skin)
 
