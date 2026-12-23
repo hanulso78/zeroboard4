@@ -73,6 +73,14 @@ php bin/migrate.php --legacy-dsn="mysql:host=localhost;dbname=old_db" --legacy-u
 - 지원하지 않는 것: 미리보기, 그림창고(image_box), 선택 글 모아보기/이동/복사(삭제만 지원), 폼메일 레이어, 쪽지 알림 소리(Flash).
   DB 를 직접 조회하거나 제로보드 내부 파일을 include 하는 스킨은 그 부분이 동작하지 않습니다.
 
+### nzeo_ver4_bbs 스킨
+
+예전 제로보드 4 스킨을 고치지 않고 그대로 넣은 것입니다 (EUC-KR 원본 그대로).
+
+| 목록 | 이미지 첨부 글 보기 |
+|---|---|
+| ![nzeo 목록](docs/screenshots/nzeo_list.png) | ![nzeo 보기](docs/screenshots/nzeo_view.png) |
+
 ### tcltk_classic 스킨
 
 [tcltk.co.kr](https://tcltk.co.kr/) 의 classic 테마(2005년 무렵 회색 테마)와 같은 모양으로 만든 스킨입니다.
